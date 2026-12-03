@@ -11,13 +11,8 @@ def ul(items, cls=""):
     return '<ul%s>%s</ul>' % (' class="%s"' % cls if cls else "", "".join("<li>%s</li>" % e(i) for i in items))
 
 
-SCAN = """<div class="scan" aria-hidden="true"><span><i style="font-style:normal">UT · A-Bild</i><i style="font-style:normal">Rückwandecho</i></span>
-<svg viewBox="0 0 320 96"><g stroke="#2b4a6d" stroke-width="1" fill="none"><path d="M0 24H320M0 48H320M0 72H320M40 0V96M80 0V96M120 0V96M160 0V96M200 0V96M240 0V96M280 0V96"/></g>
-<rect class="gate" x="146" y="34" width="26" height="3" fill="#7fe0a8"/>
-<polyline class="trace" fill="none" stroke="#f7a326" stroke-width="2" stroke-linejoin="round" points="0,88 14,88 18,10 23,88 27,60 31,88 36,78 40,88 118,88 122,84 126,88 150,88 154,52 158,88 162,76 166,88 236,88 240,85 244,88 262,88 266,22 271,88 275,66 279,88 284,80 288,88 320,88"/></svg></div>"""
-
-NAV = [("Bedarfs-Check", "index.html#check"), ("Leistungen", "index.html#leistungen"), ("Unternehmen", "index.html#unternehmen"), ("Märkte", "index.html#maerkte"),
-       ("Standorte", "index.html#standorte"), ("Akademie", "ausbildung-weiterbildung.html")]
+NAV = [("Leistungen", "index.html#leistungen"), ("Unternehmen", "index.html#unternehmen"), ("Standorte", "index.html#standorte"),
+       ("Akademie", "ausbildung-weiterbildung.html"), ("Bedarfs-Check", "index.html#check")]
 
 SERVICES = [
     dict(slug="zerstoerungsfreie-werkstoffpruefung", code="ZfP", name="Zerstörungsfreie Werkstoffprüfung",
@@ -170,7 +165,12 @@ def tel(n):
     return "tel:" + re.sub(r"[^\d+]", "", n)
 
 
-def page(fn, title, desc, body, current="", extra=""):
+ZERT = ["Die PELZ GmbH & Co. KG und die BLOCK Materialprüfungsgesellschaft GmbH sind akkreditierte Prüflabore nach DIN EN ISO / IEC 17025:2018", "Die PELZ GmbH & Co. KG und die BLOCK Materialprüfungsgesellschaft GmbH haben eine Zertifizierung nach dem Regelwerk Sicherheits Certifikat Contraktoren (SCC**)", "Personalzertifizierungen nach ISO 9712 und ASNT"]
+GENEHM = ["Umgangs- und Transportgenehmigungen für radioaktive Nuklide sowie Röntgengenehmigungen für Deutschland, die Niederlande und Belgien", "Genehmigungen nach § 25 StrSchV: Arbeiten in fremden Kontrollbereichen", "Erlaubnis gewerbsmäßiger Arbeitnehmerüberlassung (AÜG)", "Beauftragung nach § 6 Absatz 1 Nr. 2 Coronavirus-Testverordnung"]
+APPROV = ["Rolls Royce approved supplier for UT, PT, ET inklusive der SABRe 2 Bestimmungen", "Rolls Royce approved supervisor Level 3 für ET und PT", "Siemens approved supplier für Gas- und Dampfturbinen / Großantriebe"]
+
+
+def page(fn, title, desc, body, current="", extra="", dark_head=False):
     nav = "".join('<a href="%s"%s>%s</a>' % (h, ' aria-current="page"' if h == current else "", e(t)) for t, h in NAV)
     canon = SITE + ("" if fn == "index.html" else fn[:-5])
     ld = {"@context": "https://schema.org", "@type": "Organization", "name": "OMNITEST GmbH", "alternateName": "OMNITEST Quality Alliance",
@@ -188,139 +188,140 @@ def page(fn, title, desc, body, current="", extra=""):
 <meta property="og:type" content="website">
 <meta property="og:title" content="%(title)s">
 <meta property="og:description" content="%(desc)s">
-<meta property="og:image" content="%(site)sassets/img/zfp.jpg">
+<meta property="og:image" content="%(site)sassets/img/radioskopie.jpg">
+<meta name="theme-color" content="#0b1724">
 <link rel="icon" href="assets/img/favicon.png">
+<link rel="preload" href="assets/fonts/hanken-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/site.css">
 <script type="application/ld+json">%(ld)s</script>
 </head>
-<body>
+<body%(bcls)s>
 <a class="skip" href="#inhalt">Zum Inhalt springen</a>
 <header class="hdr"><div class="wrap">
 <a class="logo" href="index.html"><img src="assets/img/logo-omnitest.png" alt="OMNITEST Quality Alliance, zur Startseite" width="736" height="274"></a>
-<button class="burger" aria-label="Menü öffnen" aria-expanded="false" aria-controls="hauptmenue"><span></span><span></span><span></span></button>
-<nav class="nav" id="hauptmenue" aria-label="Hauptmenü">%(nav)s<a class="btn" href="index.html#kontakt">Prüfung anfragen</a></nav>
-</div><div class="readbar" aria-hidden="true"><span></span></div></header>
+<button class="burger" aria-label="Menü öffnen" aria-expanded="false" aria-controls="hauptmenue"><span></span><span></span></button>
+<nav class="nav" id="hauptmenue" aria-label="Hauptmenü">%(nav)s<a class="btn sm" href="index.html#kontakt">Prüfung anfragen</a></nav>
+</div></header>
 <main id="inhalt">
 %(body)s
 </main>
 <footer class="ftr"><div class="wrap">
+<p class="ftr-claim">Testing · Inspection · Qualification · Personnel Services</p>
 <div class="cols">
-<div><span class="brand"><img src="assets/img/logo-omnitest.png" alt="OMNITEST Quality Alliance" width="736" height="274" loading="lazy"></span>
-<p>OMNITEST GmbH<br>Otto-Lilienthal-Str. 4<br>47445 Moers</p>
-<p style="margin-top:10px"><a href="tel:+492841173660">+49 2841 173660</a><br><a href="mailto:info@omnitest.de">info@omnitest.de</a></p></div>
+<div><h4>OMNITEST GmbH</h4><p>Otto-Lilienthal-Str. 4<br>47445 Moers</p><p><a href="tel:+492841173660">+49 2841 173660</a><br><a href="mailto:info@omnitest.de">info@omnitest.de</a></p></div>
 <div><h4>Leistungen</h4><ul>%(fserv)s</ul></div>
 <div><h4>Gruppe</h4><ul>%(fgrp)s</ul></div>
 <div><h4>Rechtliches</h4><ul><li><a href="impressum.html">Impressum</a></li><li><a href="datenschutz.html">Datenschutz</a></li><li><a href="cookie-hinweise.html">Cookie-Hinweise</a></li><li><a href="index.html#kontakt">Kontakt</a></li></ul></div>
 </div>
-<div class="bottom"><span>© <span data-year>2026</span> OMNITEST GmbH</span><span>Testing · Inspection · Qualification · Personnel Services</span></div>
+<div class="bottom"><span>© <span data-year>2026</span> OMNITEST GmbH</span><a href="#inhalt">Nach oben ↑</a></div>
 </div></footer>
-<button class="totop" aria-label="Nach oben">↑</button>
 %(extra)s<script src="assets/site.js" defer></script>
 </body>
 </html>
 """ % dict(title=e(title), desc=e(desc), canon=canon, site=SITE, nav=nav, body=body, extra=extra, ld=json.dumps(ld, ensure_ascii=False),
+           bcls=' class="dark-head"' if dark_head else "",
            fserv="".join('<li><a href="%s.html">%s</a></li>' % (s["slug"], e(s["name"])) for s in SERVICES),
            fgrp="".join('<li><a href="%s" rel="noopener">%s</a></li>' % (p["url"], e(p["name"])) for p in PARTNER.values()))
     doc = re.sub(r'<img src="assets/img/([^"]+)"(?![^>]*\bwidth=)', lambda m: '<img src="assets/img/%s" width="%d" height="%d"' % ((m.group(1),) + size(m.group(1))), doc)
-    # Kleine Logos und Standortfotos sofort laden: sie werden per CSS skaliert, verzögertes Laden bringt dort nichts.
-    doc = re.sub(r'(<img src="assets/img/(?!karte)[^>]*?) loading="lazy"', r"\1", doc)
     with open(os.path.join(HERE, fn), "w", encoding="utf-8") as f:
         f.write(doc)
+
+
+FIRM = {"pelz": "PELZ", "block": "BLOCK", "anerga": "ANERGA", "oatg": "OATG"}
+
+
+def head(idx, label, h2, p="", hid=""):
+    return '<div class="sh rv"><p class="idx"><span>%s</span>%s</p><div><h2%s>%s</h2>%s</div></div>' % (
+        idx, e(label), ' id="%s"' % hid if hid else "", e(h2), "<p>%s</p>" % e(p) if p else "")
 
 
 def accordion(key, open_first=False):
     title, groups = VERFAHREN[key]
     out = ['<div class="acc rv">']
     for i, (code, name, items) in enumerate(groups):
-        out.append('<details%s><summary><span class="code">%s</span>%s</summary><div class="body">%s</div></details>'
-                   % (" open" if open_first and i == 0 else "", e(code), e(name), ul(items)))
+        out.append('<details%s><summary><span class="code">%s</span><span class="nm">%s</span><span class="pm" aria-hidden="true"></span></summary><div class="body">%s</div></details>'
+                   % (" open" if open_first and i == 0 else "", e(code), e(name), ul(items, "cols2")))
     out.append("</div>")
     return title, "".join(out)
 
 
+def index_list(items, peek=True):
+    rows = []
+    for n, s in enumerate(items, 1):
+        img = ' data-img="assets/img/%s"' % s["img"][0] if peek and s["img"] else ""
+        rows.append('<li><a href="%s.html"%s><span class="n">%02d</span><span class="t">%s</span><span class="d">%s</span><span class="f">%s</span><span class="ar" aria-hidden="true">→</span></a></li>'
+                    % (s["slug"], img, n, e(s["name"]), e(s["teaser"]), FIRM[s["partner"]]))
+    return '<ol class="index rv">%s</ol>' % "".join(rows)
+
+
 def cta_band(text="Sie möchten mehr über unser Leistungsspektrum erfahren oder haben ein konkretes Anliegen?"):
-    return '<div class="cta-band"><div class="wrap"><h2>%s</h2><a class="btn" href="index.html#kontakt">Unverbindlich anfragen <span class="arr">→</span></a></div></div>' % e(text)
+    return '<section class="void band"><div class="wrap"><h2>%s</h2><a class="btn light" href="index.html#kontakt">Unverbindlich anfragen</a></div></section>' % e(text)
 
 
-def netz():
-    pos = {"pelz": (150, 70), "block": (570, 70), "anerga": (150, 330), "oatg": (570, 330)}
-    short = {"pelz": "PELZ", "block": "BLOCK", "anerga": "ANERGA", "oatg": "OATG"}
-    g = []
-    for k, (x, y) in pos.items():
-        leist = [sv["name"] for sv in SERVICES if sv["partner"] == k]
-        lines = "".join('<tspan x="%d" dy="%s">%s</tspan>' % (x, "1.35em", e(t)) for t in leist)
-        g.append('<g class="nd" data-firm="%s"><path class="ln" d="M360 200 L%d %d"/><circle cx="%d" cy="%d" r="7"/><text x="%d" y="%d" class="nm">%s</text><text x="%d" y="%d" class="ls">%s</text></g>'
-                 % (k, x, y, x, y, x, y - 18, short[k], x, y + 8, lines))
-    return ('<svg class="netz rv" viewBox="0 0 720 420" role="img" aria-label="OMNITEST in der Mitte, verbunden mit den vier Mitgliedsunternehmen PELZ, BLOCK, ANERGA und OATG">%s'
-            '<g class="core"><circle cx="360" cy="200" r="50"/><circle class="pulse" cx="360" cy="200" r="50"/><text x="360" y="197">OMNITEST</text><text x="360" y="215" class="sub">Quality Alliance</text></g></svg>') % "".join(g)
+STATIONS = [("Ultraschall", "PELZ"), ("Zugversuch", "BLOCK"), ("Spektral&shy;analyse", "BLOCK"), ("Schliffbild", "PELZ")]
 
 
 def home():
     b = []
-    b.append("""<div class="hero"><div class="wrap">
-<div><p class="eyebrow">Testing · Inspection · Qualification · Personnel Services</p>
-<h1>Werkstoffprüfung, Inspektion und Qualifizierung <em>aus einer Hand.</em></h1>
-<p class="lead">OMNITEST QUALITY ALLIANCE ist eine Gruppe von international tätigen, mittelständischen Qualitätsdienstleistern. Von zehn Standorten aus bedienen wir das gesamte Industriespektrum.</p>
-<div class="cta"><a class="btn" href="#check">Bedarf in 1 Minute klären <span class="arr">→</span></a><a class="btn ghost" href="#leistungen">Leistungen ansehen</a></div></div>
-<div class="stage"><div class="stage-head"><span class="tag" id="st-tag">Prüfkörper · Rohr mit Schweißnaht</span><span class="hintline">ziehen zum Drehen</span></div>
-<canvas id="pruefkoerper" role="img" aria-label="Drehbares 3D-Modell eines Rohrs mit Schweißnaht, das nacheinander vier Prüfstationen der Gruppe durchläuft."></canvas>
-<div class="scan" aria-hidden="true"><span><i id="mz-l">UT · A-Bild</i><i id="mz-r">Zuständig: PELZ</i></span><canvas id="messung"></canvas></div>
-<div class="stations" role="tablist" aria-label="Prüfstationen"><button class="station" type="button" role="tab" aria-selected="true" data-st="0"><span class="n">01</span><b>Ultraschall</b><small>PELZ</small><i class="prog"></i></button><button class="station" type="button" role="tab" aria-selected="false" data-st="1"><span class="n">02</span><b>Zugversuch</b><small>BLOCK</small><i class="prog"></i></button><button class="station" type="button" role="tab" aria-selected="false" data-st="2"><span class="n">03</span><b>Spektral&shy;analyse</b><small>BLOCK</small><i class="prog"></i></button><button class="station" type="button" role="tab" aria-selected="false" data-st="3"><span class="n">04</span><b>Schliffbild</b><small>PELZ</small><i class="prog"></i></button></div></div>
-</div></div>""")
-    b.append("""<div class="stats"><div class="wrap">
-<div class="stat"><b data-count="30" data-suf="+">30+</b><span>Jahre Erfahrung in Qualitätssicherung und Prüfdienstleistung</span></div>
-<div class="stat"><b data-count="10">10</b><span>Standorte, dazu weltweit im Einsatz</span></div>
-<div class="stat"><b data-count="4">4</b><span>Mitgliedsunternehmen in einer Gruppe</span></div>
-<div class="stat"><b>ISO/IEC 17025</b><span>akkreditierte Prüflabore</span></div>
-</div></div>""")
-    band = ["DIN EN ISO / IEC 17025:2018", "DIN EN ISO 9712", "ASNT", "SCC**", "Korporatives Mitglied der DGZfP", "Rolls Royce approved supplier", "Siemens approved supplier", "Anerkannte Ausbildungsstätte der DGZfP"]
-    b.append('<div class="band" aria-label="Zertifizierungen und Approvals"><div class="track">%s%s</div></div>' % ("".join("<span>%s</span>" % e(x) for x in band), "".join('<span class="dup" aria-hidden="true">%s</span>' % e(x) for x in band)))
-    b.append("""<section class="bedarf" id="check"><div class="wrap"><div class="check-grid">
-<div class="check-intro rv"><p class="eyebrow">Bedarfs-Check</p><h2>Finden Sie in einer Minute heraus, wer Ihnen in der Gruppe hilft</h2>
-<p>OMNITEST vereint vier Unternehmen und sieben Leistungsbereiche. Fünf kurze Fragen zeigen, welche Leistung zu Ihrem Anliegen passt und wer dafür zuständig ist.</p>
-%s</div>
-<div id="check-app" class="rv" aria-live="polite"><noscript><p>Der Bedarfs-Check benötigt JavaScript. Sie erreichen uns auch direkt über das <a href="#kontakt">Kontaktformular</a>.</p></noscript></div>
-</div></div></section>""" % ul(["Fünf Fragen, keine Fachbegriffe nötig", "Auswertung mit passender Leistung, Verfahren und Standort", "Ein Ansprechpartner für alle Anliegen"], "ticks"))
-    cards = "".join('<a class="card" href="%s.html"><span class="code">%s</span><h3>%s</h3><p>%s</p><span class="more">Mehr erfahren →</span></a>'
-                    % (s["slug"], s["code"], e(s["name"]), e(s["teaser"])) for s in SERVICES)
-    b.append("""<section id="leistungen"><div class="wrap">
-<div class="sec-head rv"><p class="eyebrow">Leistungen</p><h2>Wie können wir Ihnen helfen?</h2><p>Sieben Leistungsbereiche, die sich einzeln oder kombiniert beauftragen lassen.</p></div>
-<div class="grid g3 rv" data-stagger>%s</div></div></section>""" % cards)
-    b.append("""<section class="soft" id="ueber-omnitest"><div class="wrap"><div class="split">
-<div class="txt rv"><p class="eyebrow">Über OMNITEST</p><h2>Eine Gruppe mittelständischer Qualitätsdienstleister</h2>
-<p>OMNITEST QUALITY ALLIANCE ist eine Gruppe von international tätigen, mittelständischen Qualitätsdienstleistern. Mit der Kombination aus Erfahrung, Flexibilität und Leistungsfähigkeit schaffen wir einen Mehrwert zum Vorteil unserer Kunden.</p>
-<p>Von zehn Standorten aus bedienen wir das gesamte Industriespektrum und sind darüber hinaus für unsere Kunden weltweit im Einsatz. Nutzen Sie unsere Expertise und mehr als 30 Jahre Erfahrung in den verschiedenen Bereichen der Qualitätssicherung und Prüfdienstleistung.</p>
-<h3 style="margin-top:8px">Unser Portfolio</h3>%s</div>
-<div class="map rv"><img src="assets/img/karte.jpg" alt="Weltkarte mit den Ländern, in denen OMNITEST für Kunden im Einsatz ist" width="1100" height="620" loading="lazy"></div>
-</div></div></section>""" % ul(["Zerstörungsfreie Werkstoffprüfung", "Zerstörende Werkstoffprüfung", "Materialographie & Schadenanalysen", "Personaldienstleistung, Recruiting, Executive Search", "Aus-, Fort- und Weiterbildung", "Beratung"], "ticks"))
-    pc = "".join('<a class="card logo-card" data-firm="%s" href="%s" rel="noopener"><span class="lg"><img src="assets/img/%s" alt="Logo %s" loading="lazy"></span><h3>%s</h3><p>%s</p><span class="more">%s →</span></a>'
-                 % (k, p["url"], p["logo"], e(p["name"]), e(p["name"]), e(p["sub"]), p["www"]) for k, p in PARTNER.items())
-    b.append("""<section id="unternehmen"><div class="wrap">
-<div class="gruppe"><div class="sec-head rv"><p class="eyebrow">Unternehmen</p><h2>Vier Unternehmen, eine Anfrage</h2><p>Sie wenden sich an OMNITEST, wir verteilen Ihr Anliegen an das zuständige Mitgliedsunternehmen. Fahren Sie über ein Unternehmen, um seine Leistungen zu sehen.</p></div>
-%s</div>
-<div class="grid g4 rv" data-stagger>%s</div></div></section>""" % (netz(), pc))
-    mc = "".join('<div class="card"><h3>%s</h3>%s</div>' % (e(n), ul(i)) for n, i in MAERKTE)
-    b.append("""<section class="soft" id="maerkte"><div class="wrap">
-<div class="sec-head rv"><p class="eyebrow">Märkte</p><h2>Branchen, in denen wir prüfen</h2></div>
-<div class="grid g3 rv" data-stagger>%s</div></div></section>""" % mc)
+    b.append("""<section class="hero">
+<img class="hero-img" src="assets/img/radioskopie.jpg" alt="Zwei Prüfer werten ein Durchstrahlungsbild an einer Radioskopieanlage aus" fetchpriority="high">
+<div class="wrap hero-in">
+<h1>Werkstoffprüfung, Inspektion und Qualifizierung aus einer Hand.</h1>
+<div class="hero-foot"><p class="lead">Zerstörungsfreie und zerstörende Prüfung, Analytik, Personal und Ausbildung. Vier Unternehmen, ein Ansprechpartner.</p>
+<div class="cta"><a class="btn light" href="#check">Bedarf in einer Minute klären</a><a class="btn ghost-l" href="#leistungen">Leistungen ansehen</a></div></div>
+</div>
+<div class="wrap hero-meta"><span>Abb. Radioskopie, Auswertung eines Durchstrahlungsbildes</span><a class="scroll" href="#gruppe">Weiter<span class="sq" aria-hidden="true">↓</span></a></div>
+</section>""")
+    b.append("""<section class="intro" id="gruppe"><div class="wrap">
+<div class="sh rv"><p class="idx"><span>01</span>Gruppe</p><div>
+<p class="statement">OMNITEST QUALITY ALLIANCE ist eine Gruppe von international tätigen, mittelständischen Qualitätsdienstleistern. Von zehn Standorten aus bedienen wir das gesamte Industriespektrum und sind darüber hinaus weltweit im Einsatz.</p>
+<dl class="spec">
+<div><dt>Erfahrung</dt><dd>30+ Jahre</dd></div>
+<div><dt>Standorte</dt><dd>10</dd></div>
+<div><dt>Unternehmen</dt><dd>4</dd></div>
+<div><dt>Prüflabore</dt><dd>ISO/IEC 17025</dd></div>
+</dl></div></div></div></section>""")
+    st = "".join('<button class="station" type="button" role="tab" aria-selected="%s" data-st="%d"><span class="n">0%d</span><b>%s</b><small>%s</small><i class="prog"></i></button>'
+                 % ("true" if i == 0 else "false", i, i + 1, n, f) for i, (n, f) in enumerate(STATIONS))
+    b.append("""<section class="void stage-sec" id="pruefstationen" aria-labelledby="st-h"><div class="wrap stage-grid">
+<div class="stage-l"><p class="idx"><span>02</span>Prüfstationen</p><h2 id="st-h">Ein Bauteil. Vier Prüfungen. Eine Gruppe.</h2>
+<p>Ein Rohr mit Schweißnaht durchläuft die Stationen der Gruppe. Jede Station zeigt, welches Unternehmen dafür zuständig ist.</p></div>
+<div class="stage-c"><canvas id="pruefkoerper" role="img" aria-label="Drehbares 3D-Modell eines Rohrs mit Schweißnaht, das nacheinander vier Prüfstationen der Gruppe durchläuft."></canvas>
+<p class="hint"><span id="st-tag">Station 01 · Ultraschallprüfung</span><span>Ziehen zum Drehen</span></p></div>
+<div class="stage-r"><div class="stations" role="tablist" aria-label="Prüfstationen">%s</div>
+<div class="scan" aria-hidden="true"><span><i id="mz-l">UT · A-Bild</i><i id="mz-r">Zuständig: PELZ</i></span><canvas id="messung"></canvas></div></div>
+</div><p class="serial" aria-hidden="true">OMNITEST Quality Alliance · Prüfkörper 01</p></section>""" % st)
+    b.append("""<section id="leistungen"><div class="wrap">%s%s</div><img class="peek" alt="" aria-hidden="true" hidden></section>"""
+             % (head("03", "Leistungen", "Wie können wir Ihnen helfen?", "Sieben Leistungsbereiche, die sich einzeln oder kombiniert beauftragen lassen."), index_list(SERVICES)))
+    b.append("""<section class="mist" id="check"><div class="wrap">%s
+<div class="check-grid"><ul class="lines rv"><li>Fünf Fragen, keine Fachbegriffe nötig</li><li>Auswertung mit passender Leistung, Verfahren und Standort</li><li>Ein Ansprechpartner für alle Anliegen</li></ul>
+<div id="check-app" class="rv" aria-live="polite"><noscript><p>Der Bedarfs-Check benötigt JavaScript. Sie erreichen uns auch direkt über das <a href="#kontakt">Kontaktformular</a>.</p></noscript></div></div></div></section>"""
+             % head("04", "Bedarfs-Check", "Wer in der Gruppe hilft Ihnen? Fünf Fragen, eine Minute.", "OMNITEST vereint vier Unternehmen und sieben Leistungsbereiche. Die Auswertung zeigt, welche Leistung passt und wer dafür zuständig ist."))
+    rows = []
+    for k, p in PARTNER.items():
+        leist = ", ".join(sv["name"] for sv in SERVICES if sv["partner"] == k)
+        rows.append('<li><a href="%s" rel="noopener"><span class="lg"><img src="assets/img/%s" alt="Logo %s"></span><span class="t">%s<small>%s</small></span><span class="d">%s</span><span class="ar">%s ↗</span></a></li>'
+                    % (p["url"], p["logo"], e(p["name"]), e(p["name"]), e(p["sub"]), e(leist), p["www"]))
+    b.append("""<section id="unternehmen"><div class="wrap">%s<ul class="firms rv">%s</ul></div></section>"""
+             % (head("05", "Unternehmen", "Vier Unternehmen, eine Anfrage.", "Sie wenden sich an OMNITEST, wir geben Ihr Anliegen an das zuständige Mitgliedsunternehmen weiter."), "".join(rows)))
+    mc = "".join('<div><h3>%s</h3><p>%s</p></div>' % (e(n), e(" · ".join(i))) for n, i in MAERKTE)
+    b.append('<section class="mist" id="maerkte"><div class="wrap">%s<div class="cols5 rv">%s</div></div></section>' % (head("06", "Märkte", "Branchen, in denen wir prüfen."), mc))
     tabs = "".join('<button class="tab" role="tab" type="button" id="dl-tab-%d" aria-controls="dl-p-%d">%s</button>' % (i, i, e(n)) for i, (n, _) in enumerate(DIENST))
-    panels = "".join('<div class="panel card" role="tabpanel" id="dl-p-%d" aria-labelledby="dl-tab-%d"><h3>%s</h3>%s</div>' % (i, i, e(n), ul(it)) for i, (n, it) in enumerate(DIENST))
-    b.append("""<section class="dark" id="dienstleistungen"><div class="wrap">
-<div class="sec-head rv"><p class="eyebrow">Dienstleistungen</p><h2>Prüfen, analysieren, inspizieren, ausbilden, unterstützen</h2></div>
-<div class="rv" data-tabs><div class="tabs" role="tablist" aria-label="Dienstleistungen">%s</div>%s</div></div></section>""" % (tabs, panels))
+    panels = "".join('<div class="panel" role="tabpanel" id="dl-p-%d" aria-labelledby="dl-tab-%d">%s</div>' % (i, i, ul(it, "lines cols2")) for i, (n, it) in enumerate(DIENST))
+    b.append('<section id="dienstleistungen"><div class="wrap">%s<div class="rv tabbox" data-tabs><div class="tabs" role="tablist" aria-label="Dienstleistungen">%s</div>%s</div></div></section>'
+             % (head("07", "Dienstleistungen", "Prüfen, analysieren, inspizieren, ausbilden, unterstützen."), tabs, panels))
     acc = []
     for k in ("zfp", "zp", "analyse"):
         t, a = accordion(k, open_first=(k == "zfp"))
         acc.append('<div class="acc-group"><h3>%s</h3>%s</div>' % (e(t), a))
-    b.append("""<section id="pruefverfahren"><div class="wrap">
-<div class="sec-head rv"><p class="eyebrow">Prüfverfahren</p><h2>Prüfverfahren und Leistungen der OMNITEST Gruppe</h2><p>Jedes Verfahren lässt sich aufklappen.</p></div>
-%s</div></section>""" % "".join(acc))
-    asset_acc = "".join('<details><summary>%s</summary><div class="body" style="padding-left:4px">%s</div></details>' % (e(n), ul(i)) for n, i in ASSETS)
-    b.append("""<section class="soft" id="qualifizierung"><div class="wrap"><div class="split top">
-<div class="txt rv"><p class="eyebrow">Akademie</p><h2>Qualifizierung, Aus-, Fort- und Weiterbildung</h2>%s
-<p><a class="btn" href="ausbildung-weiterbildung.html">Zur Akademie <span class="arr">→</span></a></p></div>
-<div class="rv"><h3 style="margin-bottom:14px">Einsatzbereiche nach Märkten und Assets (Auszug)</h3><div class="acc">%s</div></div>
-</div></div></section>""" % (ul(["Praxisnahes Ausbildungszentrum für zerstörungsfreie Werkstoffprüfung, zerstörende Werkstoffprüfung und Qualitätssicherung", "Anerkannte Ausbildungsstätte (ANAS) der DGZfP (Deutsche Gesellschaft für zerstörungsfreie Prüfung e.V.)", "Anerkanntes Prüfungszentrum (DPZ)"], "ticks"), asset_acc))
+    b.append('<section class="mist" id="pruefverfahren"><div class="wrap">%s%s</div></section>' % (head("08", "Prüfverfahren", "Prüfverfahren der OMNITEST Gruppe.", "Jedes Verfahren lässt sich aufklappen."), "".join(acc)))
+    asset_acc = "".join('<details><summary><span class="nm">%s</span><span class="pm" aria-hidden="true"></span></summary><div class="body">%s</div></details>' % (e(n), ul(i, "cols2")) for n, i in ASSETS)
+    b.append("""<section id="qualifizierung"><div class="wrap">%s
+<div class="split"><div class="rv"><ul class="lines">%s</ul><p><a class="btn" href="ausbildung-weiterbildung.html">Zur Akademie</a></p></div>
+<div class="rv"><h3 class="sub-h">Einsatzbereiche nach Märkten und Assets (Auszug)</h3><div class="acc">%s</div></div></div></div></section>"""
+             % (head("09", "Akademie", "Qualifizierung, Aus-, Fort- und Weiterbildung."),
+                "".join("<li>%s</li>" % e(x) for x in ["Praxisnahes Ausbildungszentrum für zerstörungsfreie Werkstoffprüfung, zerstörende Werkstoffprüfung und Qualitätssicherung", "Anerkannte Ausbildungsstätte (ANAS) der DGZfP (Deutsche Gesellschaft für zerstörungsfreie Prüfung e.V.)", "Anerkanntes Prüfungszentrum (DPZ)"]),
+                asset_acc))
     cities = []
     for o in ORTE:
         if o[0] not in cities:
@@ -328,44 +329,30 @@ def home():
     fbtn = '<button class="tab" type="button" data-show="alle" aria-selected="true">Alle</button>' + "".join('<button class="tab" type="button" data-show="%s" aria-selected="false">%s</button>' % (e(c), e(c)) for c in cities)
     lc = []
     for city, firm, sub, street, plz, t, fax, mail, pk, imgs in ORTE:
-        ph = '<div class="ph">%s</div>' % "".join('<img src="assets/img/%s" alt="Gebäude am Standort %s" loading="lazy">' % (i, e(city)) for i in imgs) if imgs else ""
-        www = '<a href="%s" rel="noopener">%s</a>' % (PARTNER[pk]["url"], PARTNER[pk]["www"]) if pk else ""
-        lc.append('<div class="card" data-city="%s">%s<span class="city">%s</span><h3>%s</h3>%s<address>%s<br>%s</address><div class="contact"><span>Tel.: <a href="%s">%s</a></span>%s<a href="mailto:%s">%s</a>%s</div></div>'
-                  % (e(city), ph, e(city), e(firm), "<p>%s</p>" % e(sub) if sub else "", e(street), e(plz), tel(t), e(t), "<span>Fax: %s</span>" % e(fax) if fax else "", mail, mail, www))
-    b.append("""<section id="standorte"><div class="wrap">
-<div class="sec-head rv"><p class="eyebrow">Standorte</p><h2>In Ihrer Nähe und weltweit im Einsatz</h2><p>Wählen Sie einen Ort, um die Ansprechpartner zu sehen.</p></div>
-<div data-filter><div class="tabs rv" role="group" aria-label="Standorte filtern">%s</div><div class="loc rv">%s</div></div></div></section>""" % (fbtn, "".join(lc)))
-    b.append("""<section class="soft" id="zertifikate"><div class="wrap">
-<div class="sec-head rv"><p class="eyebrow">Nachweise</p><h2>Akkreditierung &amp; Zertifikate der Mitgliedsfirmen</h2></div>
-<div class="grid g3 rv" data-stagger>
-<div class="card"><h3>Zertifizierungen, Akkreditierungen</h3>%s</div>
-<div class="card"><h3>Genehmigungen</h3>%s</div>
-<div class="card"><h3>Approvals</h3>%s</div>
-</div></div></section>""" % (
-        ul(["Die PELZ GmbH & Co. KG und die BLOCK Materialprüfungsgesellschaft GmbH sind akkreditierte Prüflabore nach DIN EN ISO / IEC 17025:2018", "Die PELZ GmbH & Co. KG und die BLOCK Materialprüfungsgesellschaft GmbH haben eine Zertifizierung nach dem Regelwerk Sicherheits Certifikat Contraktoren (SCC**)", "Personalzertifizierungen nach ISO 9712 und ASNT"]),
-        ul(["Umgangs- und Transportgenehmigungen für radioaktive Nuklide sowie Röntgengenehmigungen für Deutschland, die Niederlande und Belgien", "Genehmigungen nach § 25 StrSchV: Arbeiten in fremden Kontrollbereichen", "Erlaubnis gewerbsmäßiger Arbeitnehmerüberlassung (AÜG)", "Beauftragung nach § 6 Absatz 1 Nr. 2 Coronavirus-Testverordnung"]),
-        ul(["Rolls Royce approved supplier for UT, PT, ET inklusive der SABRe 2 Bestimmungen", "Rolls Royce approved supervisor Level 3 für ET und PT", "Siemens approved supplier für Gas- und Dampfturbinen / Großantriebe"])))
-    b.append("""<section id="verbaende"><div class="wrap">
-<div class="sec-head rv"><p class="eyebrow">Verbände</p><h2>Mitgliedschaften</h2></div>
-<div class="grid g2 rv" data-stagger>
-<div class="card logo-card"><span class="lg"><img src="assets/img/logo-dgzfp.png" alt="Logo DGZfP" width="240" height="64" loading="lazy"></span><p>PELZ GmbH &amp; Co. KG und BLOCK Materialprüfungsgesellschaft mbH sind korporative Mitglieder der DGZfP. Die DGZfP ist die Deutsche Gesellschaft für Zerstörungsfreie Prüfung e.V.</p></div>
-<div class="card logo-card"><span class="lg"><img src="assets/img/logo-igz.jpg" alt="Logo Mitglied im iGZ" loading="lazy"></span><p>ANERGA GmbH ist Mitglied im iGZ, dem Interessenverband Deutscher Zeitarbeitsunternehmen e.V.</p></div>
-</div></div></section>""")
-    b.append("""<section class="soft" id="kontakt"><div class="wrap"><div class="split top">
-<div class="txt rv"><p class="eyebrow">Kontakt</p><h2>Senden Sie uns eine Nachricht</h2>
-<p>Sie haben eine Frage? Wir sind für Sie da. Senden Sie uns eine Nachricht und wir melden uns bei Ihnen.</p>
-<div class="kontakt-box"><strong>OMNITEST GmbH</strong><span>Otto-Lilienthal-Str. 4<br>47445 Moers</span>
-<span>Tel.: <a href="tel:+492841173660">+49 2841 173660</a></span><span>Mail: <a href="mailto:info@omnitest.de">info@omnitest.de</a></span></div></div>
+        lc.append('<li data-city="%s"><span class="city">%s</span><span class="who"><b>%s</b>%s</span><address>%s<br>%s</address><span class="contact"><a href="%s">%s</a><a href="mailto:%s">%s</a></span></li>'
+                  % (e(city), e(city), e(firm), "<small>%s</small>" % e(sub) if sub else "", e(street), e(plz), tel(t), e(t), mail, mail))
+    b.append("""<section class="mist" id="standorte"><div class="wrap">%s<div data-filter><div class="tabs rv" role="group" aria-label="Standorte filtern">%s</div><ul class="loc rv">%s</ul></div></div></section>"""
+             % (head("10", "Standorte", "In Ihrer Nähe und weltweit im Einsatz.", "Wählen Sie einen Ort, um die Ansprechpartner zu sehen."), fbtn, "".join(lc)))
+    b.append("""<section id="zertifikate"><div class="wrap">%s<div class="cols3 rv">
+<div><h3>Zertifizierungen, Akkreditierungen</h3>%s</div><div><h3>Genehmigungen</h3>%s</div><div><h3>Approvals</h3>%s</div></div>
+<div class="members rv"><div><img src="assets/img/logo-dgzfp.png" alt="Logo DGZfP" width="240" height="64"><p>PELZ GmbH &amp; Co. KG und BLOCK Materialprüfungsgesellschaft mbH sind korporative Mitglieder der DGZfP. Die DGZfP ist die Deutsche Gesellschaft für Zerstörungsfreie Prüfung e.V.</p></div>
+<div><img src="assets/img/logo-igz.jpg" alt="Logo Mitglied im iGZ"><p>ANERGA GmbH ist Mitglied im iGZ, dem Interessenverband Deutscher Zeitarbeitsunternehmen e.V.</p></div></div></div></section>"""
+             % (head("11", "Nachweise", "Akkreditierung, Zertifikate und Mitgliedschaften."), ul(ZERT, "lines"), ul(GENEHM, "lines"), ul(APPROV, "lines")))
+    b.append("""<section class="void" id="kontakt"><div class="wrap">%s<div class="split">
+<div class="rv kontakt-box"><p>Sie haben eine Frage? Senden Sie uns eine Nachricht, wir melden uns bei Ihnen.</p>
+<address><b>OMNITEST GmbH</b><br>Otto-Lilienthal-Str. 4<br>47445 Moers</address>
+<p><a href="tel:+492841173660">+49 2841 173660</a><br><a href="mailto:info@omnitest.de">info@omnitest.de</a></p></div>
 <form class="form rv" id="kontaktformular" novalidate>
 <label>Vorname<input id="f-vorname" name="vorname" type="text" autocomplete="given-name" required></label>
 <label>Nachname<input id="f-nachname" name="nachname" type="text" autocomplete="family-name" required></label>
 <label>E-Mail-Adresse<input id="f-mail" name="email" type="email" autocomplete="email" required></label>
 <label>Telefonnummer<input id="f-tel" name="telefon" type="tel" autocomplete="tel"></label>
-<label class="full">Nachricht<textarea id="f-nachricht" name="nachricht" rows="5" required></textarea></label>
+<label class="full">Nachricht<textarea id="f-nachricht" name="nachricht" rows="4" required></textarea></label>
 <label class="full check"><input id="f-ds" type="checkbox" required><span>Ich habe die <a href="datenschutz.html">Datenschutzerklärung</a> gelesen und bin mit der Verarbeitung meiner Angaben zur Beantwortung der Anfrage einverstanden.</span></label>
-<div class="full"><button class="btn" type="submit">Nachricht senden <span class="arr">→</span></button></div>
+<div class="full"><button class="btn light" type="submit">Nachricht senden</button></div>
 <p class="form-note" tabindex="-1" hidden>Vorschau: In dieser Fassung wird noch nichts versendet. Der Versand wird beim Livegang angebunden.</p>
-</form></div></div></section>""")
+</form></div></div></section>""" % head("12", "Kontakt", "Sprechen Sie mit uns."))
+
     def methods(s):
         if not s["groups"]:
             return []
@@ -375,49 +362,49 @@ def home():
             "services": {s["slug"]: {"slug": s["slug"], "code": s["code"], "name": s["name"], "teaser": s["teaser"], "methods": methods(s),
                                      "partner": {"name": PARTNER[s["partner"]]["name"]}} for s in SERVICES}}
     extra = '<script>window.OMNI=%s;</script><script src="assets/quiz.js" defer></script>' % json.dumps(omni, ensure_ascii=False).replace("</", "<\\/")
-    body = "\n".join(b)
-    parts = body.split('<p class="eyebrow">')
-    body = parts[0] + "".join('<p class="eyebrow">' + (('<span class="ctr">%02d</span>' % (i - 1)) if i > 1 else "") + x for i, x in enumerate(parts[1:], 1))
     page("index.html", "OMNITEST Quality Alliance | Werkstoffprüfung, Inspektion, Qualifizierung",
-         "Zerstörungsfreie und zerstörende Werkstoffprüfung, Schadensanalyse, Materialographie, Personaldienstleistungen und Weiterbildung. Mehr als 30 Jahre Erfahrung, zehn Standorte.", body, extra=extra)
+         "Zerstörungsfreie und zerstörende Werkstoffprüfung, Schadensanalyse, Materialographie, Personaldienstleistungen und Weiterbildung. Mehr als 30 Jahre Erfahrung, zehn Standorte.",
+         "\n".join(b), extra=extra, dark_head=True)
 
 
 def aside(pk):
     p = PARTNER[pk]
-    return '<div class="aside rv"><p class="eyebrow">Ihr Ansprechpartner in der Gruppe</p><img src="assets/img/%s" alt="Logo %s" loading="lazy"><h3>%s</h3><p>%s</p><p><a href="%s" rel="noopener">%s</a></p><p><a href="index.html#standorte">Alle Standorte und Kontaktdaten</a></p></div>' % (p["logo"], e(p["name"]), e(p["name"]), e(p["sub"]), p["url"], p["www"])
+    return '<aside class="aside rv"><p class="idx">Zuständig in der Gruppe</p><img src="assets/img/%s" alt="Logo %s"><h3>%s</h3><p>%s</p><p><a href="%s" rel="noopener">%s ↗</a><br><a href="index.html#standorte">Alle Standorte und Kontaktdaten</a></p></aside>' % (p["logo"], e(p["name"]), e(p["name"]), e(p["sub"]), p["url"], p["www"])
+
+
+def page_head(crumb, h1, lead="", cta="", img=None):
+    fig = '<figure class="lead-fig rv"><img src="assets/img/%s" alt="%s" fetchpriority="high"></figure>' % img if img else ""
+    return '<section class="page-head"><div class="wrap"><div class="sh"><p class="idx crumb">%s</p><div><h1>%s</h1>%s%s</div></div>%s</div></section>' % (
+        crumb, e(h1), '<p class="lead">%s</p>' % e(lead) if lead else "", '<div class="cta">%s</div>' % cta if cta else "", fig)
 
 
 def service(s):
-    fig = '<div class="hero-fig"><img src="assets/img/%s" alt="%s" fetchpriority="high">%s</div>' % (s["img"][0], e(s["img"][1]), SCAN) if s["img"] else ""
-    b = ['<div class="hero sub%s"><div class="wrap"><div><p class="crumb"><a href="index.html">Startseite</a> / <a href="index.html#leistungen">Leistungen</a></p><p class="eyebrow">%s</p><h1>%s</h1><p class="lead">%s</p><div class="cta"><a class="btn" href="index.html#kontakt">Unverbindlich anfragen <span class="arr">→</span></a></div></div>%s</div></div>'
-         % ("" if s["img"] else " plain", s["code"], e(s["name"]), e(s["teaser"]), fig)]
-    b.append('<section><div class="wrap"><div class="split top"><div class="prose rv">%s</div>%s</div></div></section>'
+    b = [page_head('<a href="index.html">Startseite</a> / <a href="index.html#leistungen">Leistungen</a>', s["name"], s["teaser"],
+                   '<a class="btn" href="index.html#kontakt">Unverbindlich anfragen</a>', s["img"] if s["img"] else None)]
+    b.append('<section><div class="wrap"><div class="sh"><p class="idx"><span>01</span>Überblick</p><div class="split narrow"><div class="prose rv">%s</div>%s</div></div></div></section>'
              % ("".join("<p>%s</p>" % e(p) for p in s["paras"]), aside(s["partner"])))
     for g in s["groups"]:
         t, a = accordion(g, open_first=True)
-        b.append('<section class="soft"><div class="wrap"><div class="sec-head rv"><p class="eyebrow">Im Detail</p><h2>%s</h2></div>%s</div></section>' % (e(t), a))
+        b.append('<section class="mist"><div class="wrap">%s%s</div></section>' % (head("02", "Im Detail", t), a))
     b.append(cta_band())
-    others = "".join('<a class="card" href="%s.html"><span class="code">%s</span><h3>%s</h3><span class="more">Mehr erfahren →</span></a>' % (o["slug"], o["code"], e(o["name"])) for o in SERVICES if o is not s)
-    b.append('<section><div class="wrap"><div class="sec-head rv"><p class="eyebrow">Weitere Leistungen</p><h2>Das bietet die Gruppe außerdem</h2></div><div class="grid g3 rv" data-stagger>%s</div></div></section>' % others)
+    b.append('<section><div class="wrap">%s%s</div><img class="peek" alt="" aria-hidden="true" hidden></section>' % (head("03", "Weitere Leistungen", "Das bietet die Gruppe außerdem."), index_list([o for o in SERVICES if o is not s])))
     page(s["slug"] + ".html", s["title"], s["desc"], "\n".join(b))
 
 
 def akademie():
-    b = ["""<div class="hero sub"><div class="wrap"><div><p class="crumb"><a href="index.html">Startseite</a> / Akademie</p><p class="eyebrow">OATG</p>
-<h1>Schulungszentrum für zerstörungsfreie und zerstörende Werkstoffprüfung</h1>
-<p class="lead">Die OMNITEST Ausbildung und Training GmbH ist Ihr praxisnahes Ausbildungszentrum in Mülheim an der Ruhr.</p>
-<div class="cta"><a class="btn" href="https://www.oatg.de" rel="noopener">Kursangebot auf oatg.de <span class="arr">→</span></a><a class="btn ghost" href="index.html#kontakt">Kontakt aufnehmen</a></div></div>
-<div class="hero-fig"><img src="assets/img/radioskopie.jpg" alt="Zwei Prüfer werten ein Durchstrahlungsbild an einer Radioskopieanlage aus" fetchpriority="high">%s</div></div></div>""" % SCAN]
-    b.append("""<section><div class="wrap"><div class="split top"><div class="prose rv">
+    b = [page_head('<a href="index.html">Startseite</a> / Akademie', "Schulungszentrum für zerstörungsfreie und zerstörende Werkstoffprüfung",
+                   "Die OMNITEST Ausbildung und Training GmbH ist Ihr praxisnahes Ausbildungszentrum in Mülheim an der Ruhr.",
+                   '<a class="btn" href="https://www.oatg.de" rel="noopener">Kursangebot auf oatg.de ↗</a><a class="btn ghost" href="index.html#kontakt">Kontakt aufnehmen</a>')]
+    b.append("""<section><div class="wrap"><div class="sh"><p class="idx"><span>01</span>Überblick</p><div class="split narrow"><div class="prose rv">
 <p>Die OMNITEST Ausbildung und Training GmbH (OATG) stellt sich vor: Wir sind Ihr praxisnahes Ausbildungszentrum für den Bereich zerstörungsfreie Werkstoffprüfung, zerstörende Werkstoffprüfung und Qualitätssicherung in Mülheim an der Ruhr (NRW).</p>
 <p>Mit unseren erfahrenen Dozenten und bestausgestatteten Schulungsräumen bieten wir Ihnen geförderte Fortbildungsmaßnahmen, modulare Weiterbildungen und IHK-anerkannte Umschulungen. Als anerkannte Ausbildungsstätte (ANAS) der DGZfP (Deutsche Gesellschaft für zerstörungsfreie Prüfung) führen wir auch Rezertifizierungsschulungen und Rezertifizierungsprüfungen nach DIN EN ISO 9712 durch.</p>
 <p>Bei Bedarf kommen unsere Dozenten auch für In-House-Schulungen zu Ihnen ins Unternehmen.</p></div>
-<div class="aside rv"><p class="eyebrow">Kontakt zur Akademie</p><img src="assets/img/logo-oatg.png" alt="Logo OMNITEST Ausbildung und Training GmbH" loading="lazy">
+<aside class="aside rv"><p class="idx">Kontakt zur Akademie</p><img src="assets/img/logo-oatg.png" alt="Logo OMNITEST Ausbildung und Training GmbH">
 <h3>OMNITEST Ausbildung &amp; Training GmbH</h3><address>Gewerbeallee 20 und 22<br>45478 Mülheim an der Ruhr</address>
-<p>Tel.: <a href="tel:+492083025210">+49 208 3025 21 0</a><br>Fax: +49 208 3025 21 222<br>E-Mail: <a href="mailto:info@oatg.de">info@oatg.de</a></p>
-<p>Sie erreichen uns: Mo. bis Fr. 08:00 bis 16:00 Uhr</p><p><a href="https://www.oatg.de" rel="noopener">www.oatg.de</a></p></div></div></div></section>""")
+<p><a href="tel:+492083025210">+49 208 3025 21 0</a><br>Fax: +49 208 3025 21 222<br><a href="mailto:info@oatg.de">info@oatg.de</a></p>
+<p>Mo. bis Fr. 08:00 bis 16:00 Uhr<br><a href="https://www.oatg.de" rel="noopener">www.oatg.de ↗</a></p></aside></div></div></div></section>""")
     t, a = accordion("ausbilden", open_first=True)
-    b.append('<section class="soft"><div class="wrap"><div class="sec-head rv"><p class="eyebrow">Angebot</p><h2>%s</h2></div>%s</div></section>' % (e(t), a))
+    b.append('<section class="mist"><div class="wrap">%s%s</div></section>' % (head("02", "Angebot", t), a))
     b.append(cta_band("Fragen zu Kursen oder individuellen Firmenangeboten?"))
     page("ausbildung-weiterbildung.html", "Akademie: Ausbildung und Weiterbildung Werkstoffprüfung | OMNITEST",
          "Schulungszentrum der OMNITEST Ausbildung und Training GmbH in Mülheim an der Ruhr: Fortbildungen, Umschulungen (IHK) und Rezertifizierungen nach DIN EN ISO 9712.", "\n".join(b), current="ausbildung-weiterbildung.html")
@@ -439,8 +426,8 @@ def legal(fn, src, h1, title, desc):
                 blocks.append("<h2>%s</h2>" % e(plain))
             else:
                 blocks.append("<p>%s</p>" % "<br>".join(e(x) for x in part.split("<br>")))
-    note = '<div class="aside" style="margin-bottom:8px"><p><strong>Hinweis zur Vorschau:</strong> Dieser Text ist unverändert von der bisherigen Website übernommen. Er wird vor dem Livegang durch eine geprüfte Fassung ersetzt.</p></div>'
-    body = '<div class="hero sub plain"><div class="wrap"><div><p class="crumb"><a href="index.html">Startseite</a></p><h1>%s</h1></div></div></div><section><div class="wrap"><div class="prose">%s%s</div></div></section>' % (e(h1), note, "".join(blocks))
+    note = '<div class="note"><p><strong>Hinweis zur Vorschau:</strong> Dieser Text ist unverändert von der bisherigen Website übernommen. Er wird vor dem Livegang durch eine geprüfte Fassung ersetzt.</p></div>'
+    body = page_head('<a href="index.html">Startseite</a>', h1) + '<section class="legal"><div class="wrap"><div class="sh"><p class="idx">Text</p><div class="prose">%s%s</div></div></div></section>' % (note, "".join(blocks))
     page(fn, title, desc, body)
 
 

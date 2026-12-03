@@ -109,20 +109,17 @@
   var d = document, reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-  var bar = d.querySelector('.readbar span');
-  if (bar) {
-    var upd = function () { var h = d.documentElement.scrollHeight - window.innerHeight; bar.style.transform = 'scaleX(' + (h > 0 ? Math.min(window.scrollY / h, 1) : 0) + ')'; };
-    window.addEventListener('scroll', upd, { passive: true }); upd();
-  }
-
-  if (fine && !reduce) d.querySelectorAll('a.card').forEach(function (c) {
-    c.addEventListener('pointermove', function (e) {
-      var r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-      c.style.setProperty('--mx', x * 100 + '%'); c.style.setProperty('--my', y * 100 + '%');
-      c.style.transform = 'perspective(900px) rotateX(' + (0.5 - y) * 6 + 'deg) rotateY(' + (x - 0.5) * 6 + 'deg) translateY(-5px)';
+  /* Leistungsverzeichnis: Foto folgt dem Mauszeiger */
+  var pk = d.querySelector('.peek');
+  if (pk && fine && !reduce) {
+    var px = 0, py = 0, cx = 0, cy = 0, raf = 0;
+    var loop = function () { cx += (px - cx) * 0.16; cy += (py - cy) * 0.16; pk.style.transform = 'translate(' + (cx + 28) + 'px,' + (cy - 110) + 'px)'; raf = Math.abs(px - cx) + Math.abs(py - cy) > 0.5 ? requestAnimationFrame(loop) : 0; };
+    d.querySelectorAll('.index a[data-img]').forEach(function (a) {
+      a.addEventListener('pointerenter', function (e) { pk.src = a.getAttribute('data-img'); pk.hidden = false; px = cx = e.clientX; py = cy = e.clientY; loop(); requestAnimationFrame(function () { pk.classList.add('on'); }); });
+      a.addEventListener('pointermove', function (e) { px = e.clientX; py = e.clientY; if (!raf) raf = requestAnimationFrame(loop); });
+      a.addEventListener('pointerleave', function () { pk.classList.remove('on'); });
     });
-    c.addEventListener('pointerleave', function () { c.style.transform = ''; });
-  });
+  }
 
   /* Bühne: ein Prüfkörper durchläuft vier Prüfstationen der Gruppe */
   var cv = d.getElementById('pruefkoerper');
@@ -373,13 +370,4 @@
   cv.addEventListener('pointerup', function () { drag = null; });
   cv.addEventListener('pointerleave', function () { if (!drag) { tyaw = ST[cur].yaw; tpitch = 0.3; } });
 
-  /* Gruppen-Netz: Logo-Karte hebt das Unternehmen im Netz hervor */
-  var netz = d.querySelector('.netz');
-  if (netz) d.querySelectorAll('[data-firm]').forEach(function (el) {
-    var f = el.getAttribute('data-firm');
-    var on = function () { netz.classList.add('focus'); netz.querySelectorAll('.nd').forEach(function (n) { n.classList.toggle('on', n.getAttribute('data-firm') === f); }); };
-    var off = function () { netz.classList.remove('focus'); };
-    el.addEventListener('pointerenter', on); el.addEventListener('pointerleave', off);
-    el.addEventListener('focus', on); el.addEventListener('blur', off);
-  });
 })();
