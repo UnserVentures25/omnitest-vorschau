@@ -1,0 +1,10 @@
+txt: Cookie Hinweise
+p: Verwendung von Cookies durch die
+p: OMNITEST GmbH /
+p: Cookies sind Datensätze, die der Server des Internetangebots an den Browser des Nutzers sendet, um dort für eine spätere Abfrage gespeichert zu werden. Sie selbst bestimmen in den Einstellungen Ihres Browsers, ob Cookies gespeichert werden dürfen, und ob Sie vor der Übermittlung von Cookies informiert werden sollen, um dies zuzulassen oder nicht.
+p: Die Verwendung von Cookies durch uns erfolgt gegebenenfalls nur zu statistischen Zwecken und um Informationen über die Nutzung unseres Internetangebots zu erhalten. Es werden dadurch keine personenbezogenen Daten erhoben oder gespeichert. Eine Verknüpfung mit gegebenenfalls durch Sie freiwillig bei anderer Gelegenheit bereitgestellten personenbezogenen Daten erfolgt nicht.
+p: Auskunftsrecht
+p: Sie haben das Recht, Auskunft über die zu Ihrer Person gespeicherten Daten zu erhalten. Bitte richten Sie Ihre Anfrage schriftlich per E-Mail an die im Impressum genannte E-Mail-Adresse.
+p: Rechtswirksamkeit
+p: Durch die Nutzung dieser Website erklären Sie sich mit der Bearbeitung der über Sie erhobenen Daten durch uns in der zuvor beschriebenen Art und Weise und zu dem zuvor benannten Zweck einverstanden.
+p: Sollten einzelne Abschnitte dieser Haftungs- und Datenschutzhinweise unwirksam sein, bleibt die Gültigkeit des Inhalts der anderen Regelungen davon unberührt.
