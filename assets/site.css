@@ -403,3 +403,4 @@ details[open] .pm::after{transform:rotate(0)}
 .ftr .bottom{border-top-color:#1c3a5a}
 .ftr h4{color:var(--signal)}
 .hdr .nav a[aria-current]{border-color:var(--signal)}
+.index .t,.firms .t,.acc .nm{color:var(--navy)}
