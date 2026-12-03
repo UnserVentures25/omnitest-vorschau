@@ -266,6 +266,7 @@ def home():
     b.append("""<section class="hero">
 <img class="hero-img" src="assets/img/radioskopie.jpg" alt="Zwei Prüfer werten ein Durchstrahlungsbild an einer Radioskopieanlage aus" fetchpriority="high">
 <div class="wrap hero-in">
+<p class="claim">Testing · Inspection · Qualification · Personnel Services</p>
 <h1>Werkstoffprüfung, Inspektion und Qualifizierung aus einer Hand.</h1>
 <div class="hero-foot"><p class="lead">Zerstörungsfreie und zerstörende Prüfung, Analytik, Personal und Ausbildung. Vier Unternehmen, ein Ansprechpartner.</p>
 <div class="cta"><a class="btn light" href="#check">Bedarf in einer Minute klären</a><a class="btn ghost-l" href="#leistungen">Leistungen ansehen</a></div></div>
@@ -305,7 +306,7 @@ def home():
     b.append("""<section id="unternehmen"><div class="wrap">%s<ul class="firms rv">%s</ul></div></section>"""
              % (head("05", "Unternehmen", "Vier Unternehmen, eine Anfrage.", "Sie wenden sich an OMNITEST, wir geben Ihr Anliegen an das zuständige Mitgliedsunternehmen weiter."), "".join(rows)))
     mc = "".join('<div><h3>%s</h3><p>%s</p></div>' % (e(n), e(" · ".join(i))) for n, i in MAERKTE)
-    b.append('<section class="mist" id="maerkte"><div class="wrap">%s<div class="cols5 rv">%s</div></div></section>' % (head("06", "Märkte", "Branchen, in denen wir prüfen."), mc))
+    b.append('<section class="void navy" id="maerkte"><div class="wrap">%s<div class="cols5 rv">%s</div></div></section>' % (head("06", "Märkte", "Branchen, in denen wir prüfen."), mc))
     tabs = "".join('<button class="tab" role="tab" type="button" id="dl-tab-%d" aria-controls="dl-p-%d">%s</button>' % (i, i, e(n)) for i, (n, _) in enumerate(DIENST))
     panels = "".join('<div class="panel" role="tabpanel" id="dl-p-%d" aria-labelledby="dl-tab-%d">%s</div>' % (i, i, ul(it, "lines cols2")) for i, (n, it) in enumerate(DIENST))
     b.append('<section id="dienstleistungen"><div class="wrap">%s<div class="rv tabbox" data-tabs><div class="tabs" role="tablist" aria-label="Dienstleistungen">%s</div>%s</div></div></section>'
