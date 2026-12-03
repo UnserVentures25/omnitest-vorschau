@@ -216,7 +216,7 @@
     if (!reduce) for (m = 0; m < 4; m++) w[m] += ((m === cur ? 1 : 0) - w[m]) * Math.min(1, dt * 4);
     if (!reduce) spin = time * 0.3;
     yaw += (tyaw - yaw) * 0.06; pitch += (tpitch - pitch) * 0.06;
-    cY = Math.cos(yaw); sY = Math.sin(yaw); cP = Math.cos(pitch); sP = Math.sin(pitch); S = Math.min(W / 3.9, H / 1.9) / (1 + 0.24 * w[1]);
+    cY = Math.cos(yaw); sY = Math.sin(yaw); cP = Math.cos(pitch); sP = Math.sin(pitch); S = Math.min(W / 4.4, H / 2) / (1 + 0.3 * w[1]);
 
     var ph = reduce ? 0.85 : (since % DUR) / DUR;
     var scanX = reduce ? DEF_X : Math.sin(time * 0.9) * (L - 0.15);

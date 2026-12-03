@@ -343,3 +343,5 @@ details[open] .pm::after{transform:rotate(0)}
   .index .t,.index .ar,.q-opt{transition:none}
   .peek{display:none}
 }
+.statement{font-size:clamp(1.45rem,2.4vw,2.2rem);max-width:34ch}
+@media (max-width:760px){.hint span:last-child{display:none}.station .n{grid-row:auto}.station{grid-template-columns:1fr}}
