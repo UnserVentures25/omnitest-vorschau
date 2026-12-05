@@ -1,6 +1,7 @@
 # SuperSites: Aufträge aus dem Projekt-Dashboard.
-# auftrag: Claude arbeitet auf dem Entwurf-Branch, statische Seiten (site/) gehen als Entwurf in die Vorschau.
-# veroeffentlichen: Entwurf in main übernehmen, site/ geht live, Apps werden gebaut und auf SuperSites gestartet.
+# auftrag: Claude arbeitet auf dem Entwurf-Branch, statische Seiten gehen als Entwurf in die Vorschau.
+# veroeffentlichen: Entwurf in main übernehmen, statische Seiten gehen live, Apps werden gebaut und auf SuperSites gestartet.
+# Statische Seite: site/ im Projektordner, sonst der Projektordner selbst, wenn dort index.html ohne package.json liegt.
 # verwerfen: Entwurf-Branch löschen.
 name: SuperSites Claude
 
@@ -150,8 +151,14 @@ jobs:
             git push -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$BRANCH"
             git rev-parse HEAD > /tmp/sha
           fi
+          rm -f /tmp/site.tgz
           if [ -f "$DIR/site/index.html" ]; then
             tar -czf /tmp/site.tgz -C "$DIR/site" .
+          elif [ -f "$DIR/index.html" ] && [ ! -f "$DIR/package.json" ]; then
+            # Fertige Seite direkt im Projektordner (ohne Bau): ohne versteckte Dateien und Notizen
+            tar -czf /tmp/site.tgz --exclude='./.*' --exclude='*.md' -C "$DIR" .
+          fi
+          if [ -f /tmp/site.tgz ]; then
             curl -fsS -X POST -H "x-run-id: $RUN_ID" -H "x-run-token: $RUN_TOKEN" -H 'content-type: application/gzip' \
               --data-binary @/tmp/site.tgz "$API/upload?ziel=entwurf" >/dev/null
           fi
@@ -168,11 +175,16 @@ jobs:
             git push -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" --delete "$BRANCH"
           fi
           git rev-parse HEAD > /tmp/sha
+          rm -f /tmp/site.tgz
           if [ -f "$DIR/site/index.html" ]; then
             tar -czf /tmp/site.tgz -C "$DIR/site" .
-            curl -fsS -X POST -H "x-run-id: $RUN_ID" -H "x-run-token: $RUN_TOKEN" -H 'content-type: application/gzip' \
-              --data-binary @/tmp/site.tgz "$API/upload?ziel=live" >/dev/null
-            echo "Entwurf ist live." > /tmp/summary.txt
+          elif [ -f "$DIR/index.html" ] && [ ! -f "$DIR/package.json" ]; then
+            tar -czf /tmp/site.tgz --exclude='./.*' --exclude='*.md' -C "$DIR" .
+          fi
+          if [ -f /tmp/site.tgz ]; then
+            HOST=$(curl -fsS -X POST -H "x-run-id: $RUN_ID" -H "x-run-token: $RUN_TOKEN" -H 'content-type: application/gzip' \
+              --data-binary @/tmp/site.tgz "$API/upload?ziel=live" | jq -r '.host // empty')
+            if [ -n "$HOST" ]; then echo "Die Seite ist live: https://$HOST/" > /tmp/summary.txt; else echo "Entwurf ist live." > /tmp/summary.txt; fi
             echo fertig > /tmp/status
           elif [ -f "$DIR/package.json" ] && grep -qE '"(@tanstack/react-start|vite)"' "$DIR/package.json"; then
             echo bauen > /tmp/app
