@@ -138,6 +138,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           [ "$(cat /tmp/status)" = "fertig" ] || exit 0
+          if [ "$GAST" = "1" ]; then
+            # Der eingeschränkte Modus legt unter Linux leere Platzhalter für geschützte Dateien an; die gehören nicht in den Entwurf
+            git ls-files --others -z | while IFS= read -r -d '' f; do
+              case "${f##*/}" in
+                .gitmodules|.npmrc|.yarnrc|.yarnrc.yml|bunfig.toml|package.json|package-lock.json|pnpm-lock.yaml|yarn.lock)
+                  if [ -f "$f" ] && [ ! -L "$f" ] && [ ! -s "$f" ]; then rm -f -- "$f"; fi;;
+              esac
+            done
+          fi
           git add -A
           git reset -q -- '*.env' '*.env.*' '.env*' '*.pem' '*.key' 2>/dev/null || true
           if [ "$GAST" = "1" ]; then
