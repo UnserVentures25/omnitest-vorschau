@@ -1,0 +1,236 @@
+# SuperSites: Aufträge aus dem Projekt-Dashboard.
+# auftrag: Claude arbeitet auf dem Entwurf-Branch, statische Seiten (site/) gehen als Entwurf in die Vorschau.
+# veroeffentlichen: Entwurf in main übernehmen, site/ geht live, Apps werden gebaut und auf SuperSites gestartet.
+# verwerfen: Entwurf-Branch löschen.
+name: SuperSites Claude
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode: { description: "auftrag | veroeffentlichen | verwerfen", required: true, default: auftrag }
+      prompt: { description: "Auftrag", required: true }
+      run_id: { description: "SuperSites-Auftrag", required: true }
+      token: { description: "Einmal-Schlüssel", required: true }
+      api: { description: "SuperSites-API", required: true }
+      dir: { description: "Projektordner im Repo", required: false, default: "." }
+      gast: { description: "1 = Auftrag eines Kunden, läuft eingeschränkt", required: false, default: "" }
+
+permissions:
+  contents: write
+
+concurrency:
+  group: supersites-${{ inputs.dir }}
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      MODE: ${{ inputs.mode }}
+      PROMPT: ${{ inputs.prompt }}
+      RUN_ID: ${{ inputs.run_id }}
+      RUN_TOKEN: ${{ inputs.token }}
+      API: ${{ inputs.api }}
+      DIR: ${{ inputs.dir }}
+      GAST: ${{ inputs.gast }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Eingaben prüfen
+        run: |
+          echo "::add-mask::$RUN_TOKEN"
+          case "$MODE" in auftrag|veroeffentlichen|verwerfen) ;; *) echo "Unbekannter Modus"; exit 1;; esac
+          [[ "$GAST" == "" || "$GAST" == "1" ]] || { echo "Ungültige Eingabe"; exit 1; }
+          [[ "$DIR" == "." || "$DIR" =~ ^[a-z0-9][a-z0-9-]{0,59}$ ]] || { echo "Ungültiger Ordner"; exit 1; }
+          [[ "$API" =~ ^https://[a-z0-9.-]+/api/agent$ ]] || { echo "Ungültige API"; exit 1; }
+          if [ "$DIR" = "." ]; then echo "BRANCH=entwurf" >> "$GITHUB_ENV"; else echo "BRANCH=entwurf/$DIR" >> "$GITHUB_ENV"; fi
+          echo '{}' > /tmp/meta.json
+
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, persist-credentials: false }
+
+      - name: Start melden
+        run: |
+          jq -n --arg r "$RUN_ID" --arg t "$RUN_TOKEN" --arg u "$RUN_URL" '{run_id:$r, token:$t, status:"laeuft", run_url:$u}' \
+            | curl -fsS -X POST -H 'content-type: application/json' --data-binary @- "$API/callback" >/dev/null
+          git config user.name "SuperSites"
+          # Push-Recht nur in den Speicher-Schritten, nicht während Claude arbeitet
+          git config --unset-all http.https://github.com/.extraheader || true
+          git config user.email "supersites@users.noreply.github.com"
+
+      - name: Entwurf-Branch
+        if: inputs.mode == 'auftrag'
+        run: |
+          # checkout hat alle Branches geholt; ls-remote ginge ohne Zugangsdaten bei privaten Repos schief
+          if git show-ref --verify --quiet "refs/remotes/origin/$BRANCH"; then
+            git checkout -B "$BRANCH" "origin/$BRANCH"
+          else
+            git checkout -b "$BRANCH"
+          fi
+          mkdir -p "$DIR"
+
+      - uses: actions/setup-node@v4
+        if: inputs.mode == 'auftrag'
+        with: { node-version: 22 }
+
+      - name: Claude Code mit Yves' Setup
+        if: inputs.mode == 'auftrag'
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        working-directory: ${{ inputs.dir }}
+        run: |
+          npm i -g @anthropic-ai/claude-code >/dev/null 2>&1
+          mkdir -p /tmp/anhang
+          CODE=$(curl -sS -o /tmp/anhang.tgz -w '%{http_code}' -H "x-run-id: $RUN_ID" -H "x-run-token: $RUN_TOKEN" "$API/anhang" || echo 000)
+          if [ "$CODE" = 200 ]; then tar -xzf /tmp/anhang.tgz -C /tmp/anhang && echo "Anhänge: $(ls /tmp/anhang | wc -l)"
+          elif [ "$CODE" != 404 ]; then echo "::warning::Anhänge konnten nicht geladen werden (HTTP $CODE)"; fi
+          rm -f /tmp/anhang.tgz
+          if [ "$GAST" = "1" ]; then
+            # Auftrag eines Kunden: Claude darf nur Dateien im Projekt lesen und ändern. Keine Befehle, kein Netz,
+            # keine Skills, Dienste oder Erinnerungen von Yves, keine Einstellungen aus dem Repo. So kann ein
+            # Auftragstext weder den Claude-Zugang noch den Einmal-Schlüssel auslesen.
+            set +e
+            env -u RUN_TOKEN -u RUN_ID CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1 \
+              claude -p "$PROMPT" --restricted --strict-mcp-config --model opus --effort high --output-format json --max-turns 200 \
+              --append-system-prompt "Antworte immer auf Deutsch, auch in der Zusammenfassung am Ende. Du kannst in diesem Auftrag nur Dateien im Projekt lesen und ändern, keine Befehle ausführen. Halte dich an Aufbau und Stil des Projekts." \
+              --tools "Read,Edit,Write,Glob,Grep,TodoWrite" --allowedTools "Edit,Write" --add-dir /tmp/anhang \
+              > /tmp/claude.json
+            set -e
+          else
+          # Abschirmung für Befehle, die Claude startet (siehe CLAUDE_CODE_SUBPROCESS_ENV_SCRUB unten)
+          sudo apt-get install -y -qq socat bubblewrap >/dev/null 2>&1
+          sudo sysctl -qw kernel.apparmor_restrict_unprivileged_userns=0 2>/dev/null || true
+          curl -fsS -H "x-run-id: $RUN_ID" -H "x-run-token: $RUN_TOKEN" "$API/setup" | tar -xz -C "$HOME"
+          # Verbundene Dienste (MCP) der Person, die den Auftrag gestartet hat
+          MCP=(); MCP_TOOLS=""
+          if curl -fsS -H "x-run-id: $RUN_ID" -H "x-run-token: $RUN_TOKEN" "$API/mcp" -o "$RUNNER_TEMP/mcp.json" 2>/dev/null \
+             && jq -e '.mcpServers | length > 0' "$RUNNER_TEMP/mcp.json" >/dev/null 2>&1; then
+            jq -r '.mcpServers[].headers[]' "$RUNNER_TEMP/mcp.json" | while read -r v; do echo "::add-mask::$v"; echo "::add-mask::${v#Bearer }"; done
+            MCP=(--mcp-config "$RUNNER_TEMP/mcp.json")
+            MCP_TOOLS=$(jq -r '.mcpServers | keys | map(",mcp__" + .) | join("")' "$RUNNER_TEMP/mcp.json")
+            echo "Verbundene Dienste: $(jq -r '.mcpServers | keys | join(", ")' "$RUNNER_TEMP/mcp.json")"
+            # Zugänge nur für den Start; danach soll Claude sie nicht mehr lesen können
+            (sleep 45; rm -f "$RUNNER_TEMP/mcp.json") &
+          fi
+          # Gedächtnis zum Auftrag: wird abgeholt statt als Eingabe geschickt, damit es im Ablauf nicht sichtbar ist
+          MEM=$(curl -fsS -H "x-run-id: $RUN_ID" -H "x-run-token: $RUN_TOKEN" "$API/gedaechtnis" 2>/dev/null || true)
+          FULL_PROMPT="$PROMPT"; if [ -n "$MEM" ]; then FULL_PROMPT="$PROMPT"$'\n\n'"$MEM"; fi
+          set +e
+          PLUGINS=(); for d in "$HOME"/.supersites-plugins/*/; do PLUGINS+=(--plugin-dir "$d"); done
+          # Befehle, die Claude startet (npm, python3, bash), bekommen weder den Claude-Zugang noch den Einmal-Schlüssel zu sehen
+          env -u RUN_TOKEN -u RUN_ID CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1 \
+          claude -p "$FULL_PROMPT" --model opus --effort high --output-format json --permission-mode acceptEdits --max-turns 200 \
+            --append-system-prompt "Antworte immer auf Deutsch, auch in der Zusammenfassung am Ende. Befolge ~/.claude/CLAUDE.md." \
+            "${PLUGINS[@]}" "${MCP[@]}" \
+            --add-dir "$HOME/.claude/skills" "$HOME/.supersites-plugins" "$HOME/Desktop/claudecode/Webdesigns" /tmp \
+            --allowedTools "Read,Edit,Write,Glob,Grep,Skill,TodoWrite,Task,Bash(npm install:*),Bash(npm ci:*),Bash(npm run build:*),Bash(npm run lint:*),Bash(npx tsc:*),Bash(npx -y lighthouse:*),Bash(ls:*),Bash(cat:*),Bash(head:*),Bash(mkdir:*),Bash(cp:*),Bash(mv:*),Bash(rm -rf _quelle),Bash(grep:*),Bash(python3:*),Bash(bash:*),Bash(git status:*),Bash(git diff:*)$MCP_TOOLS" \
+            > /tmp/claude.json
+          set -e
+          fi
+          jq -r '.result // "Keine Antwort von Claude."' /tmp/claude.json > /tmp/summary.txt || echo "Claude ist abgebrochen." > /tmp/summary.txt
+          jq '{input_tokens: ((.usage.input_tokens // 0) + (.usage.cache_creation_input_tokens // 0) + (.usage.cache_read_input_tokens // 0)), output_tokens: (.usage.output_tokens // 0), cost_usd: (.total_cost_usd // 0), duration_ms: (.duration_ms // 0)}' /tmp/claude.json > /tmp/meta.json 2>/dev/null || echo '{}' > /tmp/meta.json
+          if jq -e '.is_error == false' /tmp/claude.json >/dev/null 2>&1; then echo fertig > /tmp/status; else echo fehler > /tmp/status; fi
+
+      - name: Entwurf speichern
+        if: inputs.mode == 'auftrag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ "$(cat /tmp/status)" = "fertig" ] || exit 0
+          git add -A
+          git reset -q -- '*.env' '*.env.*' '.env*' '*.pem' '*.key' 2>/dev/null || true
+          if [ "$GAST" = "1" ]; then
+            # Kunden dürfen nichts ablegen, was spätere Aufträge oder den Ablauf steuert
+            GESPERRT='(^|/)(\.claude/|\.github/|\.mcp\.json$|CLAUDE(\.local)?\.md$|AGENTS\.md$)'
+            git diff --cached --name-only -z | grep -zEi "$GESPERRT" | xargs -0 -r git reset -q -- || true
+            if git diff --cached --name-only | grep -qEi "$GESPERRT"; then echo "Gesperrte Dateien im Entwurf"; exit 1; fi
+          fi
+          if ! git diff --cached --quiet; then
+            git commit -qm "SuperSites: $(printf '%s' "$PROMPT" | tr '\n' ' ' | head -c 72)"
+            git push -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$BRANCH"
+            git rev-parse HEAD > /tmp/sha
+          fi
+          if [ -f "$DIR/site/index.html" ]; then
+            tar -czf /tmp/site.tgz -C "$DIR/site" .
+            curl -fsS -X POST -H "x-run-id: $RUN_ID" -H "x-run-token: $RUN_TOKEN" -H 'content-type: application/gzip' \
+              --data-binary @/tmp/site.tgz "$API/upload?ziel=entwurf" >/dev/null
+          fi
+
+      - name: Veröffentlichen
+        if: inputs.mode == 'veroeffentlichen'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git checkout -q main
+          if git show-ref --verify --quiet "refs/remotes/origin/$BRANCH"; then
+            git merge -q --no-ff "origin/$BRANCH" -m "SuperSites: Entwurf veröffentlicht"
+            git push -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" main
+            git push -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" --delete "$BRANCH"
+          fi
+          git rev-parse HEAD > /tmp/sha
+          if [ -f "$DIR/site/index.html" ]; then
+            tar -czf /tmp/site.tgz -C "$DIR/site" .
+            curl -fsS -X POST -H "x-run-id: $RUN_ID" -H "x-run-token: $RUN_TOKEN" -H 'content-type: application/gzip' \
+              --data-binary @/tmp/site.tgz "$API/upload?ziel=live" >/dev/null
+            echo "Entwurf ist live." > /tmp/summary.txt
+            echo fertig > /tmp/status
+          elif [ -f "$DIR/package.json" ] && grep -qE '"(@tanstack/react-start|vite)"' "$DIR/package.json"; then
+            echo bauen > /tmp/app
+          else
+            echo "Entwurf ist in main übernommen. Diese App wird über ihren eigenen Deploy ausgeliefert." > /tmp/summary.txt
+            echo fertig > /tmp/status
+          fi
+
+      - uses: actions/setup-node@v4
+        if: inputs.mode == 'veroeffentlichen'
+        with: { node-version: 22 }
+
+      # Apps mit eigenem Bau (z. B. aus Lovable): für einen Node-Server bauen und an SuperSites schicken.
+      # Der Bau läuft ohne den Einmal-Schlüssel und ohne Installations-Skripte fremder Pakete.
+      - name: App bauen
+        if: inputs.mode == 'veroeffentlichen'
+        working-directory: ${{ inputs.dir }}
+        run: |
+          [ -f /tmp/app ] || exit 0
+          echo "Der Stand ist in main übernommen, der Bau der App ist aber fehlgeschlagen. Details im GitHub-Ablauf." > /tmp/summary.txt
+          if grep -q '"@tanstack/react-start"' package.json; then ART=node; OUT=.output; else ART=statisch; OUT=dist; fi
+          if [ -f bun.lock ] || [ -f bun.lockb ]; then
+            npm i -g bun >/dev/null 2>&1
+            env -u RUN_TOKEN -u RUN_ID bun install --frozen-lockfile --ignore-scripts
+          elif [ -f package-lock.json ]; then
+            env -u RUN_TOKEN -u RUN_ID npm ci --ignore-scripts --no-audit --no-fund
+          else
+            env -u RUN_TOKEN -u RUN_ID npm install --ignore-scripts --no-audit --no-fund
+          fi
+          env -u RUN_TOKEN -u RUN_ID NITRO_PRESET=node-server npm run build
+          if [ "$ART" = node ]; then [ -f .output/server/index.mjs ]; else [ -f dist/index.html ]; fi
+          # Öffentliche Einstellungen aus dem Repo für den Server-Teil mitgeben (keine Geheimnisse: die liegen nicht im Repo)
+          if [ "$ART" = node ] && [ -f .env ]; then cp .env "$OUT/.env.app"; fi
+          tar -czf /tmp/app.tgz -C "$OUT" .
+          HOST=$(curl -fsS -X POST -H "x-run-id: $RUN_ID" -H "x-run-token: $RUN_TOKEN" -H 'content-type: application/gzip' \
+            --data-binary @/tmp/app.tgz "$API/upload?ziel=live&art=$ART" | jq -r '.host // empty')
+          [ -n "$HOST" ]
+          echo "Die App ist gebaut und läuft auf SuperSites: https://$HOST/" > /tmp/summary.txt
+          echo fertig > /tmp/status
+
+      - name: Verwerfen
+        if: inputs.mode == 'verwerfen'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git push -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" --delete "$BRANCH" 2>/dev/null || true
+          echo "Entwurf verworfen. Es gilt wieder der veröffentlichte Stand." > /tmp/summary.txt
+          echo fertig > /tmp/status
+
+      - name: Ergebnis melden
+        if: always()
+        run: |
+          STATUS=$(cat /tmp/status 2>/dev/null || echo fehler)
+          [ "${{ job.status }}" = "success" ] || STATUS=fehler
+          SUMMARY=$(cat /tmp/summary.txt 2>/dev/null || echo "Der Ablauf ist abgebrochen. Details im GitHub-Ablauf.")
+          SHA=$(cat /tmp/sha 2>/dev/null || true)
+          jq -n --arg r "$RUN_ID" --arg t "$RUN_TOKEN" --arg s "$STATUS" --arg m "$SUMMARY" --arg c "$SHA" --arg u "$RUN_URL" \
+            --slurpfile meta /tmp/meta.json \
+            '{run_id:$r, token:$t, status:$s, summary:$m, commit_sha:$c, run_url:$u} + ($meta[0] // {})' \
+            | curl -fsS -X POST -H 'content-type: application/json' --data-binary @- "$API/callback" >/dev/null
+          [ "$STATUS" = "fertig" ]
