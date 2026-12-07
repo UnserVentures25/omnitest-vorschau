@@ -11,8 +11,8 @@ def ul(items, cls=""):
     return '<ul%s>%s</ul>' % (' class="%s"' % cls if cls else "", "".join("<li>%s</li>" % e(i) for i in items))
 
 
-NAV = [("Leistungen", "index.html#leistungen"), ("Unternehmen", "index.html#unternehmen"), ("Standorte", "index.html#standorte"),
-       ("Akademie", "ausbildung-weiterbildung.html"), ("Bedarfs-Check", "index.html#check")]
+NAV = [("Leistungen", "index.html#leistungen"), ("Branchen", "index.html#schwerpunkte"), ("Referenzen", "index.html#referenzen"),
+       ("Werkzeuge", "werkzeuge.html"), ("Standorte", "index.html#standorte"), ("Akademie", "ausbildung-weiterbildung.html")]
 
 SERVICES = [
     dict(slug="zerstoerungsfreie-werkstoffpruefung", code="ZfP", name="Zerstörungsfreie Werkstoffprüfung",
@@ -124,7 +124,7 @@ DIENST = [
 MAERKTE = [
     ("Mobilität und Infrastruktur", ["Automotive, Bahnwesen, Brückenbau, Luftfahrt, Schiffsbau"]),
     ("Chemische Industrie", ["Chemische Betriebe (Kunststoffe, Coatings, Pharma, Agrochemie, Teer)"]),
-    ("Öl & Gas", ["Raffinerien, Leitungsnetze, Gasspeicher, Chemische Industrie"]),
+    ("Öl, Gas & Wasserstoff", ["Raffinerien, Leitungsnetze, Gasspeicher, Wasserstoff"]),
     ("Energie", ["Energieerzeugung (Braunkohle, Steinkohle, Gas, GuD, Kernenergie)", "Thermische Abfallverwertung", "Erneuerbare Energie (Windkraft, Photovoltaik, BHKW)"]),
     ("Allgemeine Industrie", ["Anlagenbau, Maschinen- und Stahlbau", "Gießereien und Schmieden", "Hoch- und Tiefbau, Industriebau", "Zellstoff- und Papierindustrie", "Medizintechnik", "Verteidigung"]),
 ]
@@ -192,7 +192,7 @@ def page(fn, title, desc, body, current="", extra="", dark_head=False):
 <meta name="theme-color" content="#0b1724">
 <link rel="icon" href="assets/img/favicon.png">
 <link rel="preload" href="assets/fonts/hanken-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/site.css?v=6">
+<link rel="stylesheet" href="assets/site.css?v=7">
 <script type="application/ld+json">%(ld)s</script>
 </head>
 <body%(bcls)s>
@@ -215,7 +215,8 @@ def page(fn, title, desc, body, current="", extra="", dark_head=False):
 </div>
 <div class="bottom"><span>© <span data-year>2026</span> OMNITEST GmbH</span><a href="#inhalt">Nach oben ↑</a></div>
 </div></footer>
-%(extra)s<script src="assets/site.js?v=6" defer></script>
+<script src="assets/leads.js?v=7" defer></script>
+%(extra)s<script src="assets/site.js?v=7" defer></script>
 </body>
 </html>
 """ % dict(title=e(title), desc=e(desc), canon=canon, site=SITE, nav=nav, body=body, extra=extra, ld=json.dumps(ld, ensure_ascii=False),
@@ -292,35 +293,38 @@ def home():
 <div class="stage-r"><div class="stations" role="tablist" aria-label="Prüfstationen">%s</div>
 <div class="scan" aria-hidden="true"><span><i id="mz-l">UT · A-Bild</i><i id="mz-r">Zuständig: PELZ</i></span><canvas id="messung"></canvas></div></div>
 </div><p class="serial" aria-hidden="true">OMNITEST Quality Alliance · Prüfkörper 01</p></section>""" % st)
+    b.append(schwerpunkte_sec("03"))
     b.append("""<section id="leistungen"><div class="wrap">%s%s</div><img class="peek" alt="" aria-hidden="true" hidden></section>"""
-             % (head("03", "Leistungen", "Wie können wir Ihnen helfen?", "Sieben Leistungsbereiche, die sich einzeln oder kombiniert beauftragen lassen."), index_list(SERVICES)))
+             % (head("04", "Leistungen", "Wie können wir Ihnen helfen?", "Sieben Leistungsbereiche, die sich einzeln oder kombiniert beauftragen lassen."), index_list(SERVICES)))
+    b.append(referenzen_sec("05"))
     b.append("""<section class="mist" id="check"><div class="wrap">%s
 <div class="check-grid"><ul class="lines rv"><li>Fünf Fragen, keine Fachbegriffe nötig</li><li>Auswertung mit passender Leistung, Verfahren und Standort</li><li>Ein Ansprechpartner für alle Anliegen</li></ul>
 <div id="check-app" class="rv" aria-live="polite"><noscript><p>Der Bedarfs-Check benötigt JavaScript. Sie erreichen uns auch direkt über das <a href="#kontakt">Kontaktformular</a>.</p></noscript></div></div></div></section>"""
-             % head("04", "Bedarfs-Check", "Wer in der Gruppe hilft Ihnen? Fünf Fragen, eine Minute.", "OMNITEST vereint vier Unternehmen und sieben Leistungsbereiche. Die Auswertung zeigt, welche Leistung passt und wer dafür zuständig ist."))
+             % head("06", "Bedarfs-Check", "Wer in der Gruppe hilft Ihnen? Fünf Fragen, eine Minute.", "OMNITEST vereint vier Unternehmen und sieben Leistungsbereiche. Die Auswertung zeigt, welche Leistung passt und wer dafür zuständig ist."))
+    b.append(werkzeuge_teaser("07"))
     rows = []
     for k, p in PARTNER.items():
         leist = ", ".join(sv["name"] for sv in SERVICES if sv["partner"] == k)
         rows.append('<li><a href="%s" rel="noopener"><span class="lg"><img src="assets/img/%s" alt="Logo %s"></span><span class="t">%s<small>%s</small></span><span class="d">%s</span><span class="ar">%s ↗</span></a></li>'
                     % (p["url"], p["logo"], e(p["name"]), e(p["name"]), e(p["sub"]), e(leist), p["www"]))
     b.append("""<section id="unternehmen"><div class="wrap">%s<ul class="firms rv">%s</ul></div></section>"""
-             % (head("05", "Unternehmen", "Vier Unternehmen, eine Anfrage.", "Sie wenden sich an OMNITEST, wir geben Ihr Anliegen an das zuständige Mitgliedsunternehmen weiter."), "".join(rows)))
+             % (head("08", "Unternehmen", "Vier Unternehmen, eine Anfrage.", "Sie wenden sich an OMNITEST, wir geben Ihr Anliegen an das zuständige Mitgliedsunternehmen weiter."), "".join(rows)))
     mc = "".join('<div><h3>%s</h3><p>%s</p></div>' % (e(n), e(" · ".join(i))) for n, i in MAERKTE)
-    b.append('<section class="void navy" id="maerkte"><div class="wrap">%s<div class="cols5 rv">%s</div></div></section>' % (head("06", "Märkte", "Branchen, in denen wir prüfen."), mc))
+    b.append('<section class="void navy" id="maerkte"><div class="wrap">%s<div class="cols5 rv">%s</div></div></section>' % (head("09", "Märkte", "Branchen, in denen wir prüfen."), mc))
     tabs = "".join('<button class="tab" role="tab" type="button" id="dl-tab-%d" aria-controls="dl-p-%d">%s</button>' % (i, i, e(n)) for i, (n, _) in enumerate(DIENST))
     panels = "".join('<div class="panel" role="tabpanel" id="dl-p-%d" aria-labelledby="dl-tab-%d">%s</div>' % (i, i, ul(it, "lines cols2")) for i, (n, it) in enumerate(DIENST))
     b.append('<section id="dienstleistungen"><div class="wrap">%s<div class="rv tabbox" data-tabs><div class="tabs" role="tablist" aria-label="Dienstleistungen">%s</div>%s</div></div></section>'
-             % (head("07", "Dienstleistungen", "Prüfen, analysieren, inspizieren, ausbilden, unterstützen."), tabs, panels))
+             % (head("10", "Dienstleistungen", "Prüfen, analysieren, inspizieren, ausbilden, unterstützen."), tabs, panels))
     acc = []
     for k in ("zfp", "zp", "analyse"):
         t, a = accordion(k, open_first=(k == "zfp"))
         acc.append('<div class="acc-group"><h3>%s</h3>%s</div>' % (e(t), a))
-    b.append('<section class="mist" id="pruefverfahren"><div class="wrap">%s%s</div></section>' % (head("08", "Prüfverfahren", "Prüfverfahren der OMNITEST Gruppe.", "Jedes Verfahren lässt sich aufklappen."), "".join(acc)))
+    b.append('<section class="mist" id="pruefverfahren"><div class="wrap">%s%s</div></section>' % (head("11", "Prüfverfahren", "Prüfverfahren der OMNITEST Gruppe.", "Jedes Verfahren lässt sich aufklappen."), "".join(acc)))
     asset_acc = "".join('<details><summary><span class="nm">%s</span><span class="pm" aria-hidden="true"></span></summary><div class="body">%s</div></details>' % (e(n), ul(i, "cols2")) for n, i in ASSETS)
     b.append("""<section id="qualifizierung"><div class="wrap">%s
 <div class="split"><div class="rv"><ul class="lines">%s</ul><p><a class="btn" href="ausbildung-weiterbildung.html">Zur Akademie</a></p></div>
 <div class="rv"><h3 class="sub-h">Einsatzbereiche nach Märkten und Assets (Auszug)</h3><div class="acc">%s</div></div></div></div></section>"""
-             % (head("09", "Akademie", "Qualifizierung, Aus-, Fort- und Weiterbildung."),
+             % (head("12", "Akademie", "Qualifizierung, Aus-, Fort- und Weiterbildung."),
                 "".join("<li>%s</li>" % e(x) for x in ["Praxisnahes Ausbildungszentrum für zerstörungsfreie Werkstoffprüfung, zerstörende Werkstoffprüfung und Qualitätssicherung", "Anerkannte Ausbildungsstätte (ANAS) der DGZfP (Deutsche Gesellschaft für zerstörungsfreie Prüfung e.V.)", "Anerkanntes Prüfungszentrum (DPZ)"]),
                 asset_acc))
     cities = []
@@ -333,12 +337,12 @@ def home():
         lc.append('<li data-city="%s"><span class="city">%s</span><span class="who"><b>%s</b>%s</span><address>%s<br>%s</address><span class="contact"><a href="%s">%s</a><a href="mailto:%s">%s</a></span></li>'
                   % (e(city), e(city), e(firm), "<small>%s</small>" % e(sub) if sub else "", e(street), e(plz), tel(t), e(t), mail, mail))
     b.append("""<section class="mist" id="standorte"><div class="wrap">%s<div data-filter><div class="tabs rv" role="group" aria-label="Standorte filtern">%s</div><ul class="loc rv">%s</ul></div></div></section>"""
-             % (head("10", "Standorte", "In Ihrer Nähe und weltweit im Einsatz.", "Wählen Sie einen Ort, um die Ansprechpartner zu sehen."), fbtn, "".join(lc)))
+             % (head("13", "Standorte", "In Ihrer Nähe und weltweit im Einsatz.", "Wählen Sie einen Ort, um die Ansprechpartner zu sehen."), fbtn, "".join(lc)))
     b.append("""<section id="zertifikate"><div class="wrap">%s<div class="cols3 rv">
 <div><h3>Zertifizierungen, Akkreditierungen</h3>%s</div><div><h3>Genehmigungen</h3>%s</div><div><h3>Approvals</h3>%s</div></div>
 <div class="members rv"><div><img src="assets/img/logo-dgzfp.png" alt="Logo DGZfP" width="240" height="64"><p>PELZ GmbH &amp; Co. KG und BLOCK Materialprüfungsgesellschaft mbH sind korporative Mitglieder der DGZfP. Die DGZfP ist die Deutsche Gesellschaft für Zerstörungsfreie Prüfung e.V.</p></div>
 <div><img src="assets/img/logo-igz.jpg" alt="Logo Mitglied im iGZ"><p>ANERGA GmbH ist Mitglied im iGZ, dem Interessenverband Deutscher Zeitarbeitsunternehmen e.V.</p></div></div></div></section>"""
-             % (head("11", "Nachweise", "Akkreditierung, Zertifikate und Mitgliedschaften."), ul(ZERT, "lines"), ul(GENEHM, "lines"), ul(APPROV, "lines")))
+             % (head("14", "Nachweise", "Akkreditierung, Zertifikate und Mitgliedschaften."), ul(ZERT, "lines"), ul(GENEHM, "lines"), ul(APPROV, "lines")))
     b.append("""<section class="void" id="kontakt"><div class="wrap">%s<div class="split">
 <div class="rv kontakt-box"><p>Sie haben eine Frage? Senden Sie uns eine Nachricht, wir melden uns bei Ihnen.</p>
 <address><b>OMNITEST GmbH</b><br>Otto-Lilienthal-Str. 4<br>47445 Moers</address>
@@ -352,7 +356,7 @@ def home():
 <label class="full check"><input id="f-ds" type="checkbox" required><span>Ich habe die <a href="datenschutz.html">Datenschutzerklärung</a> gelesen und bin mit der Verarbeitung meiner Angaben zur Beantwortung der Anfrage einverstanden.</span></label>
 <div class="full"><button class="btn light" type="submit">Nachricht senden</button></div>
 <p class="form-note" tabindex="-1" hidden>Vorschau: In dieser Fassung wird noch nichts versendet. Der Versand wird beim Livegang angebunden.</p>
-</form></div></div></section>""" % head("12", "Kontakt", "Sprechen Sie mit uns."))
+</form></div></div></section>""" % head("15", "Kontakt", "Sprechen Sie mit uns."))
 
     def methods(s):
         if not s["groups"]:
@@ -362,7 +366,7 @@ def home():
     omni = {"maerkte": [m[0] for m in MAERKTE],
             "services": {s["slug"]: {"slug": s["slug"], "code": s["code"], "name": s["name"], "teaser": s["teaser"], "methods": methods(s),
                                      "partner": {"name": PARTNER[s["partner"]]["name"]}} for s in SERVICES}}
-    extra = '<script>window.OMNI=%s;</script><script src="assets/quiz.js?v=6" defer></script>' % json.dumps(omni, ensure_ascii=False).replace("</", "<\\/")
+    extra = '<script>window.OMNI=%s;</script><script src="assets/quiz.js?v=7" defer></script><script src="assets/pc3d.js?v=7" defer></script>' % json.dumps(omni, ensure_ascii=False).replace("</", "<\\/")
     page("index.html", "OMNITEST Quality Alliance | Werkstoffprüfung, Inspektion, Qualifizierung",
          "Zerstörungsfreie und zerstörende Werkstoffprüfung, Schadensanalyse, Materialographie, Personaldienstleistungen und Weiterbildung. Mehr als 30 Jahre Erfahrung, zehn Standorte.",
          "\n".join(b), extra=extra, dark_head=True)
@@ -432,7 +436,130 @@ def legal(fn, src, h1, title, desc):
     page(fn, title, desc, body)
 
 
+# ---------- Runde 6: Schwerpunkte, Referenzen, Werkzeuge, Admin-Vorschau ----------
+SCHWERPUNKTE = [
+    {"slug": "kraftwerke-energie", "name": "Kraftwerke und Energie", "kicker": "Neubau · Revision · Ausfall", "shape": "kuehlturm", "partner": "pelz",
+     "teaser": "Prüftechnische Begleitung im Kraftwerksneubau, bei Revisionen und bei ungeplanten Ausfällen.",
+     "title": "Werkstoffprüfung für Kraftwerke: Neubau, Revision, Ausfall | OMNITEST",
+     "desc": "Zerstörungsfreie Prüfung für Kraftwerke: prüftechnische Begleitung im Neubau, Revisionen, On-Stream-Inspektionen und Einsätze bei ungeplanten Ausfällen. DAkkS-akkreditiert, SCC**.",
+     "h1": "Werkstoffprüfung für Kraftwerke, vom Neubau bis zur Revision.",
+     "lead": "Wir begleiten Kraftwerksprojekte prüftechnisch über Jahre und sind da, wenn eine Revision ansteht oder eine Anlage unerwartet stillsteht.",
+     "paras": ["Kraftwerke laufen über Jahrzehnte, und jede Revision ist ein enges Zeitfenster. PELZ, Mitglied der OMNITEST Gruppe, hat zahlreiche Kraftwerksprojekte während der Errichtungsphase über Jahre prüftechnisch begleitet. Bei Revisionen und ungeplanten Ausfällen unterstützen wir Kraftwerksbetreiber und Instandhaltungsbetriebe seit Jahren regelmäßig.",
+               "Geprüft werden Rohrleitungen und Komponenten, sorgfältig und zügig, mit lückenloser Dokumentation nach Norm und Kundenvorgabe. PELZ ist nach DIN EN ISO/IEC 17025 durch die DAkkS akkreditiert und nach SCC** zertifiziert."],
+     "phasen": [("Neubau", "Prüftechnische Begleitung während der Errichtung, auch über mehrere Jahre."),
+                ("Revision", "Shutdown-, Turnaround- und Outage-Inspektionen mit enger Terminabstimmung und klaren Freigabeprozessen."),
+                ("Betrieb und Ausfall", "On-Stream-Inspektionen im laufenden Betrieb und Unterstützung bei ungeplanten Betriebsunterbrechungen.")],
+     "listen": [("Anlagen", ["Braunkohle und Steinkohle", "Gas und GuD", "Kernenergie", "Thermische Abfallverwertung", "Windkraft, Photovoltaik, BHKW", "Wasserstoff"]),
+                ("Komponenten", ["Gas- und Dampfturbinen", "Kessel und Öfen", "Druckrohrleitungen ND, MD, HD", "Wärmetauscher", "Kohlemühlen", "Schornsteine und Kühltürme"]),
+                ("Verfahren", ["Ultraschall mit Phased Array und TOFD", "Durchstrahlung, auch digital", "Nahradiographie RT-CPR", "Magnetpulver- und Eindringprüfung", "Videoendoskopie", "PMI, mobile Härteprüfung, Replikatechnik"])],
+     "usp": ("Nahradiographie RT-CPR", "Durchstrahlungsprüfung mit deutlich kleinerem Absperrbereich. Dadurch kann direkt neben der Prüfung weitergeschweißt werden, die Baustelle steht nicht still."),
+     "beleg": "Siemens approved supplier für Gas- und Dampfturbinen sowie Großantriebe.",
+     "tool": "revision"},
+    {"slug": "freizeitparks-fahrgeschaefte", "name": "Freizeitparks und Fahrgeschäfte", "kicker": "Parks · Schausteller", "shape": "riesenrad", "partner": "pelz",
+     "teaser": "Zerstörungsfreie Prüfung von Fahrgeschäften und Freizeitparkanlagen, mit sorgfältiger Dokumentation.",
+     "title": "Prüfung von Fahrgeschäften und Freizeitparks | OMNITEST",
+     "desc": "Zerstörungsfreie Werkstoffprüfung für Freizeitparks und Schausteller: Prüfung von Fahrgeschäften und Anlagen mit modernem Equipment und sorgfältiger Dokumentation.",
+     "h1": "Prüfung von Fahrgeschäften, damit sich jeder Gast sicher fühlt.",
+     "lead": "Für Freizeitparks und Schausteller: Wir finden auch kleinste Anzeigen und dokumentieren jedes Ergebnis nachvollziehbar.",
+     "paras": ["Ihre Gäste sollen das gute Gefühl haben, dass jedes Fahrgeschäft einwandfrei ist. PELZ, Mitglied der OMNITEST Gruppe, bringt langjährige Erfahrung in der Prüfung von Freizeitparkanlagen und Fahrgeschäften mit.",
+               "Mit modernem Equipment finden unsere Prüfer auch kleinste Anzeigen. Umfang und Ablauf stimmen wir eng mit Ihnen ab, mit ZfP-technischer Beratung und einer sorgfältigen Dokumentation der Ergebnisse."],
+     "phasen": [("Abstimmen", "Gemeinsam legen wir fest, welche Bauteile mit welchem Verfahren geprüft werden und wann es in Ihren Betrieb passt."),
+                ("Prüfen", "Zertifizierte Prüfer nach DIN EN ISO 9712 prüfen vor Ort, mit modernem Equipment."),
+                ("Dokumentieren", "Sie erhalten nachvollziehbare Prüfberichte für Ihre Unterlagen.")],
+     "listen": [("Für wen", ["Freizeitparks", "Schausteller", "Betreiber von Fahrgeschäften"]),
+                ("Verfahren der Gruppe", ["Sichtprüfung, auch mit Videoendoskop", "Magnetpulverprüfung", "Eindringprüfung", "Ultraschallprüfung", "Wirbelstromprüfung"]),
+                ("Ihr Vorteil", ["Ein Ansprechpartner für alle Verfahren", "Zehn Standorte, kurze Wege", "Akkreditiert nach DIN EN ISO/IEC 17025"])],
+     "usp": None, "beleg": "", "tool": "kalender"},
+]
+WEITERE_BRANCHEN = ["Wasserstoff", "Chemie und Raffinerien", "Brückenbau", "Automobil und Motorsport", "Luftfahrt", "Bahn", "Behälter- und Kranbau", "Gießereien und Schmieden"]
+REFERENZ_NAMEN = ["Vattenfall", "Siemens", "GE", "Deutsche Bahn", "Brose"]
+
+
+def schwerpunkte_sec(idx):
+    cards = "".join('<a class="focus rv" href="%s.html"><canvas class="pc3d" data-shape="%s" aria-hidden="true"></canvas><span class="k">%s</span><h3>%s</h3><p>%s</p><span class="more">Mehr erfahren <span aria-hidden="true">→</span></span></a>'
+                    % (sp["slug"], sp["shape"], e(sp["kicker"]), e(sp["name"]), e(sp["teaser"])) for sp in SCHWERPUNKTE)
+    more = "".join("<li>%s</li>" % e(x) for x in WEITERE_BRANCHEN)
+    return ('<section class="mist" id="schwerpunkte"><div class="wrap">%s<div class="focus-grid">%s</div><div class="more-br rv"><p class="idx">Außerdem</p><ul>%s</ul><a href="#maerkte">Alle Märkte</a></div></div></section>'
+            % (head(idx, "Branchen", "Wo wir am meisten bewegen.", "Zwei Schwerpunkte, in denen die Gruppe seit vielen Jahren prüft."), cards, more))
+
+
+def referenzen_sec(idx):
+    names = "".join("<li>%s</li>" % e(n) for n in REFERENZ_NAMEN)
+    vor_ort = [o for o in ORTE if o[2].startswith("@")]
+    vo = "".join("<li><b>%s</b><span>%s, %s</span></li>" % (e(o[2][1:]), e(o[3]), e(o[4].split(" ", 1)[1])) for o in vor_ort)
+    return """<section class="void" id="referenzen"><div class="wrap">%s
+<ul class="wordmarks rv">%s</ul><p class="wm-cap rv">Auswahl aus Kunden der BLOCK Materialprüfungsgesellschaft</p>
+<div class="ref-grid rv">
+<div><h3>Approvals</h3><ul class="lines">%s</ul></div>
+<div><h3>Dauerhaft vor Ort bei Kunden</h3><ul class="lines onsite">%s</ul></div>
+<div class="ref-slot"><h3>Kraftwerksprojekte</h3><p>Ausgewählte Projekte aus Neubau und Revision mit Anlage, Zeitraum und Leistung.</p><p class="pv">Vorschau: Die Referenzliste wird nach Freigabe durch die Kunden ergänzt.</p></div>
+</div></div></section>""" % (head(idx, "Referenzen", "Für wen wir prüfen.", "Konzerne, Betreiber und Mittelstand vertrauen seit Jahrzehnten auf die Unternehmen der Gruppe."), names, "".join("<li>%s</li>" % e(a) for a in APPROV), vo)
+
+
+TOOLS = [("finder", "Verfahrens-Finder", "Welches Prüfverfahren passt zu meinem Bauteil? Vier Fragen, sofort ein Ergebnis.", "werkzeuge.html#finder"),
+         ("fristen", "Zertifikats-Fristen", "Wann läuft meine Qualifikation nach ISO 9712 ab? Fristen berechnen und in den Kalender übernehmen.", "werkzeuge.html#fristen"),
+         ("kalender", "Prüfkalender Fahrgeschäfte", "Nächste Prüfung eintragen, rechtzeitig erinnert werden.", "freizeitparks-fahrgeschaefte.html#werkzeug"),
+         ("revision", "Revision planen", "Revisionstermin und Komponenten angeben, wir melden uns mit einem Prüfkonzept.", "kraftwerke-energie.html#werkzeug")]
+
+
+def werkzeuge_teaser(idx):
+    cards = "".join('<a class="tool-card rv" href="%s"><span class="n">%02d</span><h3>%s</h3><p>%s</p><span class="ar" aria-hidden="true">→</span></a>' % (h, i + 1, e(n), e(t)) for i, (_, n, t, h) in enumerate(TOOLS))
+    return '<section id="werkzeuge"><div class="wrap">%s<div class="tool-grid">%s</div></div></section>' % (
+        head(idx, "Werkzeuge", "Kostenlose Werkzeuge für Ihren Prüfalltag.", "Kleine Helfer aus der Praxis unserer Prüfer. Ergebnis sofort, auf Wunsch per E-Mail."), cards)
+
+
+def tool_box(kind):
+    """Platzhalter, den leads.js mit dem jeweiligen Werkzeug füllt."""
+    return '<div class="tool-app" data-tool="%s" aria-live="polite"><noscript><p>Dieses Werkzeug benötigt JavaScript. Sie erreichen uns auch über das <a href="index.html#kontakt">Kontaktformular</a>.</p></noscript></div>' % kind
+
+
+def branche(sp):
+    fig = '<figure class="lead-fig pc-fig rv"><canvas class="pc3d big" data-shape="%s" role="img" aria-label="Drehbares 3D-Modell: %s"></canvas><figcaption><span>Ziehen zum Drehen</span><span>%s</span></figcaption></figure>' % (
+        sp["shape"], "Kühlturm mit Rohrleitung, ein Prüfband läuft über die Schale" if sp["shape"] == "kuehlturm" else "Riesenrad, ein Prüfpunkt wandert über die Schweißverbindungen", e(sp["kicker"]))
+    b = [page_head('<a href="index.html">Startseite</a> / <a href="index.html#schwerpunkte">Branchen</a>', sp["h1"], sp["lead"],
+                   '<a class="btn" href="#werkzeug">%s</a><a class="btn ghost" href="index.html#kontakt">Unverbindlich anfragen</a>' % ("Revision planen" if sp["tool"] == "revision" else "Prüfkalender anlegen"), None).replace("</div></section>", fig + "</div></section>", 1)]
+    b.append('<section><div class="wrap"><div class="sh"><p class="idx"><span>01</span>Überblick</p><div class="split narrow"><div class="prose rv">%s</div>%s</div></div></div></section>'
+             % ("".join("<p>%s</p>" % e(p) for p in sp["paras"]), aside(sp["partner"])))
+    ph = "".join('<div><span class="n">%02d</span><h3>%s</h3><p>%s</p></div>' % (i + 1, e(n), e(t)) for i, (n, t) in enumerate(sp["phasen"]))
+    b.append('<section class="void"><div class="wrap">%s<div class="phasen rv">%s</div></div></section>' % (head("02", "Ablauf", "So arbeiten wir.") , ph))
+    li = "".join('<div><h3>%s</h3>%s</div>' % (e(n), ul(it, "lines")) for n, it in sp["listen"])
+    usp = ""
+    if sp["usp"]:
+        usp = '<div class="usp rv"><p class="idx">Unser Vorteil</p><h3>%s</h3><p>%s</p>%s</div>' % (e(sp["usp"][0]), e(sp["usp"][1]), "<p class=\"beleg\">%s</p>" % e(sp["beleg"]) if sp["beleg"] else "")
+    b.append('<section class="mist"><div class="wrap">%s<div class="cols3 rv">%s</div>%s</div></section>' % (head("03", "Im Detail", "Anlagen, Bauteile und Verfahren."), li, usp))
+    b.append('<section class="void"><div class="wrap">%s<div class="ref-slot wide rv"><p>Hier zeigen wir ausgewählte Projekte mit Kunde, Anlage, Zeitraum und Leistung.</p><p class="pv">Vorschau: Die Referenzen werden nach Freigabe durch die Kunden ergänzt.</p></div></div></section>'
+             % head("04", "Referenzen", "Projekte aus dieser Branche."))
+    t = {"revision": ("Revision planen", "Nennen Sie uns Zeitraum und Komponenten. Wir melden uns mit einem Vorschlag für Verfahren, Personal und Ablauf."),
+         "kalender": ("Prüfkalender", "Tragen Sie Ihre Fahrgeschäfte und den nächsten Prüftermin ein. Sie erhalten den Termin für Ihren Kalender und auf Wunsch eine Erinnerung per E-Mail.")}[sp["tool"]]
+    b.append('<section class="mist" id="werkzeug"><div class="wrap">%s%s</div></section>' % (head("05", "Werkzeug", t[0], t[1]), tool_box(sp["tool"])))
+    b.append(cta_band())
+    page(sp["slug"] + ".html", sp["title"], sp["desc"], "\n".join(b), extra='<script src="assets/pc3d.js?v=7" defer></script>')
+
+
+def werkzeuge():
+    b = [page_head('<a href="index.html">Startseite</a> / Werkzeuge', "Werkzeuge für Ihren Prüfalltag.",
+                   "Kostenlos und ohne Anmeldung nutzbar. Das Ergebnis sehen Sie sofort, auf Wunsch schicken wir es Ihnen per E-Mail.")]
+    b.append('<section id="finder"><div class="wrap">%s%s</div></section>' % (head("01", "Verfahrens-Finder", "Welches Prüfverfahren passt?", "Vier Fragen zu Bauteil und Fragestellung. Das Ergebnis ist eine erste Orientierung, das endgültige Verfahren legen unsere Prüfaufsichten nach Norm und Bauteil fest."), tool_box("finder")))
+    b.append('<section class="mist" id="fristen"><div class="wrap">%s%s</div></section>' % (head("02", "Zertifikats-Fristen", "Wann läuft Ihre Qualifikation ab?", "Für Prüfpersonal nach DIN EN ISO 9712, Strahlenschutz und ADR. Laut unserer Akademie gelten diese Nachweise fünf Jahre, die Verlängerung nach ISO 9712 wird innerhalb von sechs Monaten vor Ablauf beantragt."), tool_box("fristen")))
+    rest = "".join('<a class="tool-card rv" href="%s"><span class="n">%02d</span><h3>%s</h3><p>%s</p><span class="ar" aria-hidden="true">→</span></a>' % (h, i + 3, e(n), e(t)) for i, (_, n, t, h) in enumerate(TOOLS[2:]))
+    b.append('<section><div class="wrap">%s<div class="tool-grid two">%s</div></div></section>' % (head("03", "Für Ihre Branche", "Weitere Werkzeuge."), rest))
+    b.append(cta_band())
+    page("werkzeuge.html", "Werkzeuge: Verfahrens-Finder und Zertifikats-Fristen | OMNITEST",
+         "Kostenlose Werkzeuge für Prüfpraxis: Welches ZfP-Verfahren passt zu meinem Bauteil? Wann läuft meine Qualifikation nach ISO 9712 ab?", "\n".join(b), current="werkzeuge.html")
+
+
+def admin():
+    b = ['<section class="admin"><div class="wrap"><div class="adm-head"><div><p class="idx">Interner Bereich</p><h1>Anfragen</h1></div><div class="adm-act"><button class="btn ghost sm" type="button" data-demo>Beispieldaten laden</button><button class="btn sm" type="button" data-csv>Als CSV exportieren</button></div></div>'
+         '<div class="note"><p><strong>Vorschau des Admin-Bereichs.</strong> Beim Livegang läuft er mit Login und Server, und jede Anfrage löst eine E-Mail an die zuständige Firma aus. In dieser Vorschau sehen Sie nur Anfragen, die in diesem Browser abgeschickt wurden, sowie Beispieldaten.</p></div>'
+         '<div id="admin-app" aria-live="polite"></div></div></section>']
+    page("admin.html", "Anfragen | OMNITEST intern", "Interner Bereich: Anfragen aus Website, Bedarfs-Check und Werkzeugen.", "\n".join(b), extra='<script src="assets/admin.js?v=7" defer></script>')
+
+
 home()
+for sp in SCHWERPUNKTE:
+    branche(sp)
+werkzeuge()
+admin()
 for s in SERVICES:
     service(s)
 akademie()

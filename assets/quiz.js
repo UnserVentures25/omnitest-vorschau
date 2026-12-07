@@ -109,6 +109,11 @@
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) { err.textContent = 'Bitte geben Sie eine gültige E-Mail-Adresse ein.'; err.hidden = false; f.querySelector('#q-mail').focus(); return; }
       if (!f.querySelector('#q-ok').checked) { err.textContent = 'Bitte bestätigen Sie die Einwilligung.'; err.hidden = false; return; }
       state.mail = mail; state.firma = f.querySelector('#q-firma').value.trim();
+      if (window.omniLeads) {
+        var pk = state.a.bedarf.map(function (slug) { return D.services[slug]; });
+        window.omniLeads.save({ typ: 'Bedarfs-Check', zustaendig: pk.length ? (/Ausbildung/.test(pk[0].partner.name) ? 'OATG' : pk[0].partner.name.split(' ')[0]) : 'OMNITEST', kontakt: { email: mail, unternehmen: state.firma },
+          daten: { Bedarf: pk.map(function (x) { return x.name; }).join(', '), Antworten: JSON.stringify(state.a) } });
+      }
       renderResult(); focusTitle();
     });
   }
