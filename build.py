@@ -192,7 +192,7 @@ def page(fn, title, desc, body, current="", extra="", dark_head=False):
 <meta name="theme-color" content="#0b1724">
 <link rel="icon" href="assets/img/favicon.png">
 <link rel="preload" href="assets/fonts/hanken-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/site.css?v=10">
+<link rel="stylesheet" href="assets/site.css?v=11">
 <script type="application/ld+json">%(ld)s</script>
 </head>
 <body%(bcls)s>
@@ -215,8 +215,8 @@ def page(fn, title, desc, body, current="", extra="", dark_head=False):
 </div>
 <div class="bottom"><span>© <span data-year>2026</span> OMNITEST GmbH</span><a href="#inhalt">Nach oben ↑</a></div>
 </div></footer>
-<script src="assets/leads.js?v=10" defer></script>
-%(extra)s<script src="assets/site.js?v=10" defer></script>
+<script src="assets/leads.js?v=11" defer></script>
+%(extra)s<script src="assets/site.js?v=11" defer></script>
 </body>
 </html>
 """ % dict(title=e(title), desc=e(desc), canon=canon, site=SITE, nav=nav, extra=extra, ld=json.dumps(ld, ensure_ascii=False),
@@ -265,19 +265,20 @@ def cta_band(text="Sie möchten mehr über unser Leistungsspektrum erfahren oder
 STATIONS = [("Ultraschall", "PELZ"), ("Zugversuch", "BLOCK"), ("Spektral&shy;analyse", "BLOCK"), ("Schliffbild", "PELZ")]
 
 
-HERO_COLS = [("Kraftwerke", "kuehlturm", "kraftwerke-energie.html", "Zur Branche"),
-             ("Windkraft", "windrad", "kraftwerke-energie.html", "Zur Branche"),
-             ("Brücken", "bruecke", "#br-brueckenbau", "Beispiel"),
-             ("Fahrgeschäfte", "riesenrad", "freizeitparks-fahrgeschaefte.html", "Zur Branche"),
-             ("Wasserstoff", "tank", "#br-wasserstoff", "Beispiel")]
+# Fotos: Unsplash-Lizenz (kommerziell frei, keine Namensnennung nötig), Quellen in docs/runde-6-umsetzung.md
+HERO_COLS = [("Kraftwerke", "kuehlturm", "kraftwerke-energie.html", "Zur Branche", "kraftwerk"),
+             ("Windkraft", "windrad", "kraftwerke-energie.html", "Zur Branche", "windkraft"),
+             ("Brücken", "bruecke", "#br-brueckenbau", "Beispiel", "bruecke"),
+             ("Fahrgeschäfte", "riesenrad", "freizeitparks-fahrgeschaefte.html", "Zur Branche", "riesenrad"),
+             ("Wasserstoff", "tank", "#br-wasserstoff", "Beispiel", "wasserstoff")]
 
 HOME_EXTRA = {}
 
 
 def home():
     B = {}
-    cols = "".join('<a class="hc" href="%s" style="--i:%d"><span class="hc-k">0%d</span><span class="hc-n">%s</span><span class="hc-go">%s <span aria-hidden="true">→</span></span><canvas class="pc3d col" data-shape="%s" data-tone="light" aria-hidden="true"></canvas></a>'
-                   % (h, i, i + 1, e(n), e(g), sh) for i, (n, sh, h, g) in enumerate(HERO_COLS))
+    cols = "".join('<a class="hc" href="%s" style="--i:%d"><img class="hc-img" src="assets/img/hero/%s.webp" alt="" width="600" height="1400"%s><canvas class="pc3d col" data-shape="%s" data-tone="light" aria-hidden="true"></canvas><span class="hc-k">0%d</span><span class="hc-n">%s</span><span class="hc-go">%s <span aria-hidden="true">→</span></span></a>'
+                   % (h, i, img, ' fetchpriority="high"' if i == 0 else "", sh, i + 1, e(n), e(g)) for i, (n, sh, h, g, img) in enumerate(HERO_COLS))
     B['hero'] = ("""<section class="hero hero-cols-on">
 <nav class="hero-cols" aria-label="Branchen">%s</nav>
 <div class="wrap hero-in">
@@ -286,7 +287,7 @@ def home():
 <div class="hero-foot"><p class="lead">Zerstörungsfreie und zerstörende Prüfung, Analytik, Personal und Ausbildung. Vier Unternehmen, ein Ansprechpartner.</p>
 <div class="cta"><a class="btn light" href="#check">Bedarf in einer Minute klären</a><a class="btn ghost-l" href="#leistungen">Leistungen ansehen</a></div></div>
 </div>
-<div class="wrap hero-meta"><span>Schematische Modelle · <i class="sig-dot"></i> Orange zeigt die Prüfstelle</span><a class="scroll" href="#schwerpunkte">Weiter<span class="sq" aria-hidden="true">↓</span></a></div>
+<div class="wrap hero-meta"><span>Über ein Bild fahren zeigt das Modell, <i class="sig-dot"></i> Orange die Prüfstelle</span><a class="scroll" href="#schwerpunkte">Weiter<span class="sq" aria-hidden="true">↓</span></a></div>
 </section>""" % cols)
     B['intro'] = ("""<section class="intro" id="gruppe"><div class="wrap">
 <div class="sh rv"><p class="idx"><span>01</span>Gruppe</p><div>
@@ -390,7 +391,7 @@ def home():
     omni = {"maerkte": [m[0] for m in MAERKTE],
             "services": {s["slug"]: {"slug": s["slug"], "code": s["code"], "name": s["name"], "teaser": s["teaser"], "methods": methods(s),
                                      "partner": {"name": PARTNER[s["partner"]]["name"]}} for s in SERVICES}}
-    extra = '<script>window.OMNI=%s;</script><script src="assets/quiz.js?v=10" defer></script><script src="assets/pc3d.js?v=10" defer></script>' % json.dumps(omni, ensure_ascii=False).replace("</", "<\\/")
+    extra = '<script>window.OMNI=%s;</script><script src="assets/quiz.js?v=11" defer></script><script src="assets/pc3d.js?v=11" defer></script>' % json.dumps(omni, ensure_ascii=False).replace("</", "<\\/")
     page("index.html", "OMNITEST Quality Alliance | Werkstoffprüfung, Inspektion, Qualifizierung",
          "Zerstörungsfreie und zerstörende Werkstoffprüfung, Schadensanalyse, Materialographie, Personaldienstleistungen und Weiterbildung. Mehr als 30 Jahre Erfahrung, zehn Standorte.",
          "\n".join(b), extra=extra, dark_head=True)
@@ -590,7 +591,7 @@ def branche(sp):
          "kalender": ("Prüfkalender", "Tragen Sie Ihre Fahrgeschäfte und den nächsten Prüftermin ein. Sie erhalten den Termin für Ihren Kalender und auf Wunsch eine Erinnerung per E-Mail.")}[sp["tool"]]
     b.append('<section class="mist" id="werkzeug"><div class="wrap">%s%s</div></section>' % (head("05", "Werkzeug", t[0], t[1]), tool_box(sp["tool"])))
     b.append(cta_band())
-    page(sp["slug"] + ".html", sp["title"], sp["desc"], "\n".join(b), extra='<script src="assets/pc3d.js?v=10" defer></script>')
+    page(sp["slug"] + ".html", sp["title"], sp["desc"], "\n".join(b), extra='<script src="assets/pc3d.js?v=11" defer></script>')
 
 
 def werkzeuge():
@@ -609,7 +610,7 @@ def admin():
     b = ['<section class="admin"><div class="wrap"><div class="adm-head"><div><p class="idx">Interner Bereich</p><h1>Anfragen</h1></div><div class="adm-act"><button class="btn ghost sm" type="button" data-demo>Beispieldaten laden</button><button class="btn sm" type="button" data-csv>Als CSV exportieren</button></div></div>'
          '<div class="note"><p><strong>Vorschau des Admin-Bereichs.</strong> Beim Livegang läuft er mit Login und Server, und jede Anfrage löst eine E-Mail an die zuständige Firma aus. In dieser Vorschau sehen Sie nur Anfragen, die in diesem Browser abgeschickt wurden, sowie Beispieldaten.</p></div>'
          '<div id="admin-app" aria-live="polite"></div></div></section>']
-    page("admin.html", "Anfragen | OMNITEST intern", "Interner Bereich: Anfragen aus Website, Bedarfs-Check und Werkzeugen.", "\n".join(b), extra='<script src="assets/admin.js?v=10" defer></script>')
+    page("admin.html", "Anfragen | OMNITEST intern", "Interner Bereich: Anfragen aus Website, Bedarfs-Check und Werkzeugen.", "\n".join(b), extra='<script src="assets/admin.js?v=11" defer></script>')
 
 
 def unternehmen():

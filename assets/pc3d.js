@@ -180,7 +180,7 @@
 
   function Model(cv) {
     var SH = SHAPES[cv.dataset.shape], ctx = cv.getContext('2d'), pts = SH.f();
-    var big = cv.classList.contains('big'), col = cv.classList.contains('col');
+    var big = cv.classList.contains('big'), col = cv.classList.contains('col'), hcol = cv.closest('.hc');
     var light = cv.dataset.tone === 'light', DOT = light ? [214, 228, 242] : [14, 42, 71];
     var yaw0 = SH.yaw === undefined ? -0.5 : SH.yaw, ox = SH.ox || 0, spin = SH.spin || 0, nIns = SH.n || 16, axis = SH.axis || 'y';
     var W = 0, H = 0, dpr = 1, yaw = yaw0, yawT = yaw0, drag = null, t0 = performance.now() - Math.random() * 4000, visible = false, raf = 0;
@@ -190,6 +190,7 @@
     }
     function draw(now) {
       var t = (now - t0) / 1000;
+      if (col && !reduce && hcol && !hcol.matches(':hover,.on,:focus-visible')) { raf = visible ? requestAnimationFrame(draw) : 0; return; }
       if (!drag && !reduce) yawT = yaw0 + Math.sin(t * 0.12) * 0.45;
       yaw = reduce ? yawT : yaw + (yawT - yaw) * 0.08;
       ctx.clearRect(0, 0, W, H);
@@ -258,9 +259,24 @@
     window.addEventListener('hashchange', fromHash); fromHash();
   }
 
+  /* Hero: Spalten zeigen nacheinander kurz das Modell, solange niemand mit der Maus darauf ist */
+  function cycle() {
+    var cols = [].slice.call(document.querySelectorAll('.hc'));
+    if (!cols.length || reduce) return;
+    var i = 0, hover = false, box = cols[0].parentNode;
+    box.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { hover = true; cols.forEach(function (c) { c.classList.remove('on'); }); } });
+    box.addEventListener('pointerleave', function () { hover = false; });
+    setInterval(function () {
+      if (hover || document.hidden) return;
+      var vis = cols.filter(function (c) { return c.offsetParent !== null; });
+      cols.forEach(function (c) { c.classList.remove('on'); });
+      vis[i % vis.length].classList.add('on'); i++;
+    }, 3200);
+  }
+
   function init() {
     document.querySelectorAll('canvas.pc3d').forEach(function (cv) { if (SHAPES[cv.dataset.shape]) Model(cv); });
-    tabs();
+    tabs(); cycle();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

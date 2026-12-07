@@ -606,3 +606,19 @@ section:not(.mist)>.wrap>.tool-app{border:1px solid var(--line);border-top:3px s
 .tool-links.on-dark a{color:#fff}
 .tool-links a{text-decoration:underline;text-decoration-color:rgba(14,42,71,.25);text-underline-offset:4px}
 .tool-links a:hover{text-decoration-color:#f39200}
+
+/* Runde 9: Fotos in der Hero-Leiste, Modell bei Hover */
+.hc-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(.7) brightness(.62) contrast(1.05);transition:opacity .6s,transform 1.2s cubic-bezier(.2,.7,.2,1),filter .6s}
+.hc::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,22,38,.55) 0%,rgba(7,22,38,.05) 22%,rgba(7,22,38,.1) 45%,rgba(7,22,38,.0) 60%);pointer-events:none}
+.hc canvas{opacity:0;transition:opacity .5s}
+.hc:hover .hc-img,.hc:focus-visible .hc-img,.hc.on .hc-img{opacity:.14;transform:scale(1.06);filter:saturate(0) brightness(.5)}
+.hc:hover canvas,.hc:focus-visible canvas,.hc.on canvas{opacity:1}
+.hc-k,.hc-n,.hc-go{text-shadow:0 1px 12px rgba(0,0,0,.6)}
+.hc.on .hc-go{opacity:1;transform:none}
+.hero-cols-on::after{background:linear-gradient(180deg,rgba(7,22,38,0) 0%,rgba(7,22,38,0) 34%,rgba(7,22,38,.78) 54%,rgba(7,22,38,.95) 70%,#071626 100%)}
+.hero-cols-on h1{font-weight:420;color:#fff;text-shadow:0 2px 28px rgba(0,0,0,.55)}
+.hero-cols-on .claim{color:#ffb347;text-shadow:0 1px 10px rgba(0,0,0,.7)}
+.hero-cols-on .lead{color:#e3e9ef}
+@media (max-width:760px){.hero-cols-on::after{background:linear-gradient(180deg,rgba(7,22,38,0) 0%,rgba(7,22,38,0) 24%,rgba(7,22,38,.82) 42%,rgba(7,22,38,.96) 58%,#071626 100%)}}
+.hc-img{object-position:50% 0;background:#071626}
+.hero-cols-on h1{max-width:24ch}
