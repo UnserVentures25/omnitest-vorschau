@@ -192,7 +192,7 @@ def page(fn, title, desc, body, current="", extra="", dark_head=False):
 <meta name="theme-color" content="#0b1724">
 <link rel="icon" href="assets/img/favicon.png">
 <link rel="preload" href="assets/fonts/hanken-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/site.css?v=7">
+<link rel="stylesheet" href="assets/site.css?v=8">
 <script type="application/ld+json">%(ld)s</script>
 </head>
 <body%(bcls)s>
@@ -215,8 +215,8 @@ def page(fn, title, desc, body, current="", extra="", dark_head=False):
 </div>
 <div class="bottom"><span>© <span data-year>2026</span> OMNITEST GmbH</span><a href="#inhalt">Nach oben ↑</a></div>
 </div></footer>
-<script src="assets/leads.js?v=7" defer></script>
-%(extra)s<script src="assets/site.js?v=7" defer></script>
+<script src="assets/leads.js?v=8" defer></script>
+%(extra)s<script src="assets/site.js?v=8" defer></script>
 </body>
 </html>
 """ % dict(title=e(title), desc=e(desc), canon=canon, site=SITE, nav=nav, body=body, extra=extra, ld=json.dumps(ld, ensure_ascii=False),
@@ -366,7 +366,7 @@ def home():
     omni = {"maerkte": [m[0] for m in MAERKTE],
             "services": {s["slug"]: {"slug": s["slug"], "code": s["code"], "name": s["name"], "teaser": s["teaser"], "methods": methods(s),
                                      "partner": {"name": PARTNER[s["partner"]]["name"]}} for s in SERVICES}}
-    extra = '<script>window.OMNI=%s;</script><script src="assets/quiz.js?v=7" defer></script><script src="assets/pc3d.js?v=7" defer></script>' % json.dumps(omni, ensure_ascii=False).replace("</", "<\\/")
+    extra = '<script>window.OMNI=%s;</script><script src="assets/quiz.js?v=8" defer></script><script src="assets/pc3d.js?v=8" defer></script>' % json.dumps(omni, ensure_ascii=False).replace("</", "<\\/")
     page("index.html", "OMNITEST Quality Alliance | Werkstoffprüfung, Inspektion, Qualifizierung",
          "Zerstörungsfreie und zerstörende Werkstoffprüfung, Schadensanalyse, Materialographie, Personaldienstleistungen und Weiterbildung. Mehr als 30 Jahre Erfahrung, zehn Standorte.",
          "\n".join(b), extra=extra, dark_head=True)
@@ -472,7 +472,7 @@ SCHWERPUNKTE = [
      "usp": None, "beleg": "", "tool": "kalender"},
 ]
 WEITERE_BRANCHEN = ["Wasserstoff", "Chemie und Raffinerien", "Brückenbau", "Automobil und Motorsport", "Luftfahrt", "Bahn", "Behälter- und Kranbau", "Gießereien und Schmieden"]
-REFERENZ_NAMEN = ["Vattenfall", "Siemens", "GE", "Deutsche Bahn", "Brose"]
+REFERENZ_LOGOS = [("Vattenfall", "vattenfall.svg", 3.0), ("Siemens", "siemens.svg", 4.2), ("GE", "ge.svg", 1.0), ("Deutsche Bahn", "deutsche-bahn.svg", 1.43), ("Brose", "brose.svg", 3.7)]
 
 
 def schwerpunkte_sec(idx):
@@ -484,11 +484,15 @@ def schwerpunkte_sec(idx):
 
 
 def referenzen_sec(idx):
-    names = "".join("<li>%s</li>" % e(n) for n in REFERENZ_NAMEN)
+    def tile(n, f, r, hide):
+        return '<li%s><img src="assets/img/ref/%s" alt="%s" width="%d" height="48" loading="lazy" style="--r:%s"></li>' % (' aria-hidden="true"' if hide else "", f, "" if hide else "Logo " + e(n), round(48 * r), r)
+    # Band = Satz zweimal hintereinander, die Animation verschiebt um genau einen Satz
+    one = [tile(n, f, r, False) for n, f, r in REFERENZ_LOGOS] + [tile(n, f, r, True) for n, f, r in REFERENZ_LOGOS]
+    names = '<div class="marquee" role="region" aria-label="Kunden (Auswahl)"><ul class="mq-track">%s%s</ul></div>' % ("".join(one), "".join(o.replace("<li>", '<li aria-hidden="true">').replace('alt="Logo ', 'data-a="') for o in one))
     vor_ort = [o for o in ORTE if o[2].startswith("@")]
     vo = "".join("<li><b>%s</b><span>%s, %s</span></li>" % (e(o[2][1:]), e(o[3]), e(o[4].split(" ", 1)[1])) for o in vor_ort)
     return """<section class="void" id="referenzen"><div class="wrap">%s
-<ul class="wordmarks rv">%s</ul><p class="wm-cap rv">Auswahl aus Kunden der BLOCK Materialprüfungsgesellschaft</p>
+<div class="rv">%s</div><p class="wm-cap rv">Auswahl aus Kunden der BLOCK Materialprüfungsgesellschaft</p>
 <div class="ref-grid rv">
 <div><h3>Approvals</h3><ul class="lines">%s</ul></div>
 <div><h3>Dauerhaft vor Ort bei Kunden</h3><ul class="lines onsite">%s</ul></div>
@@ -533,7 +537,7 @@ def branche(sp):
          "kalender": ("Prüfkalender", "Tragen Sie Ihre Fahrgeschäfte und den nächsten Prüftermin ein. Sie erhalten den Termin für Ihren Kalender und auf Wunsch eine Erinnerung per E-Mail.")}[sp["tool"]]
     b.append('<section class="mist" id="werkzeug"><div class="wrap">%s%s</div></section>' % (head("05", "Werkzeug", t[0], t[1]), tool_box(sp["tool"])))
     b.append(cta_band())
-    page(sp["slug"] + ".html", sp["title"], sp["desc"], "\n".join(b), extra='<script src="assets/pc3d.js?v=7" defer></script>')
+    page(sp["slug"] + ".html", sp["title"], sp["desc"], "\n".join(b), extra='<script src="assets/pc3d.js?v=8" defer></script>')
 
 
 def werkzeuge():
@@ -552,7 +556,7 @@ def admin():
     b = ['<section class="admin"><div class="wrap"><div class="adm-head"><div><p class="idx">Interner Bereich</p><h1>Anfragen</h1></div><div class="adm-act"><button class="btn ghost sm" type="button" data-demo>Beispieldaten laden</button><button class="btn sm" type="button" data-csv>Als CSV exportieren</button></div></div>'
          '<div class="note"><p><strong>Vorschau des Admin-Bereichs.</strong> Beim Livegang läuft er mit Login und Server, und jede Anfrage löst eine E-Mail an die zuständige Firma aus. In dieser Vorschau sehen Sie nur Anfragen, die in diesem Browser abgeschickt wurden, sowie Beispieldaten.</p></div>'
          '<div id="admin-app" aria-live="polite"></div></div></section>']
-    page("admin.html", "Anfragen | OMNITEST intern", "Interner Bereich: Anfragen aus Website, Bedarfs-Check und Werkzeugen.", "\n".join(b), extra='<script src="assets/admin.js?v=7" defer></script>')
+    page("admin.html", "Anfragen | OMNITEST intern", "Interner Bereich: Anfragen aus Website, Bedarfs-Check und Werkzeugen.", "\n".join(b), extra='<script src="assets/admin.js?v=8" defer></script>')
 
 
 home()
