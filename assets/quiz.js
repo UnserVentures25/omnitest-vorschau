@@ -136,7 +136,7 @@
         '<a href="' + p.slug + '.html">Zur Leistungsseite →</a></div>';
     });
     h += '</div><div class="q-notes">' +
-      '<p><strong>Standort:</strong> ' + esc(ORT[state.a.ort]) + ' <a href="#standorte">Standorte ansehen</a></p>' +
+      '<p><strong>Standort:</strong> ' + esc(ORT[state.a.ort]) + ' <a href="standorte.html">Standorte ansehen</a></p>' +
       '<p><strong>Zeitplan:</strong> ' + esc(ZEIT[state.a.zeit]) + (state.a.zeit === 'sofort' ? ' <a href="tel:+492841173660">+49 2841 173660</a>' : '') + '</p>' +
       '<p><strong>Ihre Angaben:</strong> ' + esc(state.a.branche) + ' · ' + esc(label(STEPS[2], state.a.objekt)) + '</p></div>' +
       '<p class="q-demo">Vorschau: In dieser Fassung wird noch nichts versendet oder gespeichert. Beim Livegang geht die Auswertung an ' + esc(state.mail) + ' und die Anfrage an OMNITEST.</p>' +

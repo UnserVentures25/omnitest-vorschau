@@ -537,3 +537,15 @@ section:not(.mist)>.wrap>.tool-app{border:1px solid var(--line);border-top:3px s
 .mq-track img[src$="deutsche-bahn.svg"]{max-height:56px}.mq-track img[src$="ge.svg"]{max-height:70px}
 @keyframes mq{to{transform:translateX(calc(-50% - 10px))}}
 @media (prefers-reduced-motion:reduce){.mq-track{animation:none;flex-wrap:wrap;width:auto;justify-content:center}.mq-track li[aria-hidden]{display:none}.marquee{-webkit-mask-image:none;mask-image:none}}
+
+/* Runde 7: kürzere Startseite */
+.stage-l .spec{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:28px;border-color:var(--void-line)}
+.stage-l .spec div{border-color:var(--void-line)}
+.stage-l .spec dt{color:#8fa6bd}.stage-l .spec dd{color:#fff}
+.stage-l .lnk,.tool-links a,.orte a{color:var(--signal);font-weight:600;text-decoration:none}
+.stage-l .lnk:hover,.tool-links a:hover,.orte a:hover{text-decoration:underline}
+.stage-l .lnk{display:inline-block;margin-top:20px}
+.tool-links{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:baseline;margin-top:32px;padding-top:20px;border-top:1px solid var(--line)}
+.tool-links span{font:400 .72rem var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--smoke)}
+.tool-links a{color:var(--navy)}
+.orte{color:#c4d2e0}
