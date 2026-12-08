@@ -3,6 +3,7 @@
 # veroeffentlichen: Entwurf in main übernehmen, statische Seiten gehen live, Apps werden gebaut und auf SuperSites gestartet.
 # Statische Seite: site/ im Projektordner, sonst der Projektordner selbst, wenn dort index.html ohne package.json liegt.
 # verwerfen: Entwurf-Branch löschen.
+# abrechnung "api:<Limit in USD>": Kunden-Auftrag läuft mit dem Secret ANTHROPIC_API_KEY statt mit CLAUDE_CODE_OAUTH_TOKEN, mit Kostenlimit.
 name: SuperSites Claude
 
 on:
@@ -15,6 +16,7 @@ on:
       api: { description: "SuperSites-API", required: true }
       dir: { description: "Projektordner im Repo", required: false, default: "." }
       gast: { description: "1 = Auftrag eines Kunden, läuft eingeschränkt", required: false, default: "" }
+      abrechnung: { description: "api:<Limit in USD> = Kunden-Auftrag über den Anthropic-Schlüssel", required: false, default: "" }
 
 permissions:
   contents: write
@@ -35,6 +37,7 @@ jobs:
       API: ${{ inputs.api }}
       DIR: ${{ inputs.dir }}
       GAST: ${{ inputs.gast }}
+      ABRECHNUNG: ${{ inputs.abrechnung }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - name: Eingaben prüfen
@@ -42,6 +45,9 @@ jobs:
           echo "::add-mask::$RUN_TOKEN"
           case "$MODE" in auftrag|veroeffentlichen|verwerfen) ;; *) echo "Unbekannter Modus"; exit 1;; esac
           [[ "$GAST" == "" || "$GAST" == "1" ]] || { echo "Ungültige Eingabe"; exit 1; }
+          [[ -z "$ABRECHNUNG" || "$ABRECHNUNG" =~ ^api:[0-9]{1,4}\.[0-9]{2}$ ]] || { echo "Ungültige Abrechnung"; exit 1; }
+          # Der API-Schlüssel nur im eingeschränkten Kunden-Modus, nie mit Yves' Setup, Diensten und Befehlen
+          [[ -z "$ABRECHNUNG" || "$GAST" == "1" ]] || { echo "Abrechnung nur für Kunden-Aufträge"; exit 1; }
           [[ "$DIR" == "." || "$DIR" =~ ^[a-z0-9][a-z0-9-]{0,59}$ ]] || { echo "Ungültiger Ordner"; exit 1; }
           [[ "$API" =~ ^https://[a-z0-9.-]+/api/agent$ ]] || { echo "Ungültige API"; exit 1; }
           if [ "$DIR" = "." ]; then echo "BRANCH=entwurf" >> "$GITHUB_ENV"; else echo "BRANCH=entwurf/$DIR" >> "$GITHUB_ENV"; fi
@@ -77,10 +83,28 @@ jobs:
       - name: Claude Code mit Yves' Setup
         if: inputs.mode == 'auftrag'
         env:
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ !startsWith(inputs.abrechnung, 'api:') && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
+          ANTHROPIC_API_KEY: ${{ startsWith(inputs.abrechnung, 'api:') && secrets.ANTHROPIC_API_KEY || '' }}
         working-directory: ${{ inputs.dir }}
         run: |
+          [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ] || unset CLAUDE_CODE_OAUTH_TOKEN
+          if [ -n "${ANTHROPIC_API_KEY:-}" ]; then echo "::add-mask::$ANTHROPIC_API_KEY"; else unset ANTHROPIC_API_KEY; fi
           npm i -g @anthropic-ai/claude-code >/dev/null 2>&1
+          BUDGET=()
+          if [[ "$ABRECHNUNG" == api:* ]]; then
+            LIMIT=${ABRECHNUNG#api:}
+            STOP=""
+            if [ -z "${ANTHROPIC_API_KEY:-}" ]; then STOP="Für Kunden-Aufträge fehlt der Anthropic-Schlüssel. Der Auftrag wurde nicht gestartet."
+            elif [[ "$LIMIT" =~ ^0+\.00$ ]]; then STOP="Dein Guthaben reicht für diesen Auftrag nicht. Der Auftrag wurde nicht gestartet."
+            fi
+            if [ -n "$STOP" ]; then
+              printf '%s' "$STOP" > /tmp/summary.txt; echo fehler > /tmp/status; echo '{}' > /tmp/meta.json
+              exit 0
+            fi
+            HELP=$(claude --help 2>&1 || true)
+            if grep -q -- --max-budget-usd <<<"$HELP"; then BUDGET=(--max-budget-usd "$LIMIT")
+            else echo "::warning::claude kennt --max-budget-usd nicht, der Auftrag läuft ohne Kostenlimit nur mit --max-turns 200"; fi
+          fi
           mkdir -p /tmp/anhang
           CODE=$(curl -sS -o /tmp/anhang.tgz -w '%{http_code}' -H "x-run-id: $RUN_ID" -H "x-run-token: $RUN_TOKEN" "$API/anhang" || echo 000)
           if [ "$CODE" = 200 ]; then tar -xzf /tmp/anhang.tgz -C /tmp/anhang && echo "Anhänge: $(ls /tmp/anhang | wc -l)"
@@ -92,7 +116,7 @@ jobs:
             # Auftragstext weder den Claude-Zugang noch den Einmal-Schlüssel auslesen.
             set +e
             env -u RUN_TOKEN -u RUN_ID CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1 \
-              claude -p "$PROMPT" --restricted --strict-mcp-config --model opus --effort high --output-format json --max-turns 200 \
+              claude -p "$PROMPT" --restricted --strict-mcp-config --model opus --effort high --output-format json --max-turns 200 "${BUDGET[@]}" \
               --append-system-prompt "Antworte immer auf Deutsch, auch in der Zusammenfassung am Ende. Du kannst in diesem Auftrag nur Dateien im Projekt lesen und ändern, keine Befehle ausführen. Halte dich an Aufbau und Stil des Projekts." \
               --tools "Read,Edit,Write,Glob,Grep,TodoWrite" --allowedTools "Edit,Write" --add-dir /tmp/anhang \
               > /tmp/claude.json
@@ -131,6 +155,29 @@ jobs:
           jq -r '.result // "Keine Antwort von Claude."' /tmp/claude.json > /tmp/summary.txt || echo "Claude ist abgebrochen." > /tmp/summary.txt
           jq '{input_tokens: ((.usage.input_tokens // 0) + (.usage.cache_creation_input_tokens // 0) + (.usage.cache_read_input_tokens // 0)), output_tokens: (.usage.output_tokens // 0), cost_usd: (.total_cost_usd // 0), duration_ms: (.duration_ms // 0)}' /tmp/claude.json > /tmp/meta.json 2>/dev/null || echo '{}' > /tmp/meta.json
           if jq -e '.is_error == false' /tmp/claude.json >/dev/null 2>&1; then echo fertig > /tmp/status; else echo fehler > /tmp/status; fi
+
+      # Nichts, was einen Claude-Schlüssel enthält, darf gespeichert, hochgeladen oder gemeldet werden
+      - name: Ausgabe auf die Claude-Schlüssel prüfen
+        if: always() && inputs.mode == 'auftrag'
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ !startsWith(inputs.abrechnung, 'api:') && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
+          ANTHROPIC_API_KEY: ${{ startsWith(inputs.abrechnung, 'api:') && secrets.ANTHROPIC_API_KEY || '' }}
+        run: |
+          [ -z "$ANTHROPIC_API_KEY" ] || echo "::add-mask::$ANTHROPIC_API_KEY"
+          ORTE=(); for F in /tmp/claude.json /tmp/summary.txt "$GITHUB_WORKSPACE"; do [ -e "$F" ] && ORTE+=("$F"); done
+          [ "${#ORTE[@]}" -gt 0 ] || exit 0
+          LECK=0
+          for S in "$CLAUDE_CODE_OAUTH_TOKEN" "$ANTHROPIC_API_KEY"; do
+            [ -n "$S" ] || continue
+            if grep -rqaF --exclude-dir=.git -f <(printf '%s' "$S") -- "${ORTE[@]}"; then LECK=1; fi
+          done
+          [ "$LECK" = 1 ] || exit 0
+          rm -f /tmp/claude.json
+          echo '{}' > /tmp/meta.json
+          printf '%s' "Der Auftrag wurde aus Sicherheitsgründen abgebrochen." > /tmp/summary.txt
+          echo fehler > /tmp/status
+          echo "::error::Die Claude-Ausgabe enthielt einen Zugangsschlüssel"
+          exit 1
 
       - name: Entwurf speichern
         if: inputs.mode == 'auftrag'
