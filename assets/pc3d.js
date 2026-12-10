@@ -208,7 +208,7 @@
     function draw(now) {
       var t = (now - t0) / 1000;
       if (col && !reduce && hcol && !hcol.matches(':hover,.on,:focus-visible')) { raf = visible ? requestAnimationFrame(draw) : 0; return; }
-      if (!drag && !reduce) yawT = yaw0 + Math.sin(t * 0.12) * 0.45;
+      if (!drag && !reduce) { yawT = yaw0 + Math.sin(t * 0.12) * 0.45; if (!col) { var rb = cv.getBoundingClientRect(); yawT += ((rb.top + rb.height / 2) / window.innerHeight - 0.5) * 1.2; } }
       yaw = reduce ? yawT : yaw + (yawT - yaw) * 0.08;
       ctx.clearRect(0, 0, W, H);
       var S, cx = W / 2, cy;
