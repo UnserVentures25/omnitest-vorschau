@@ -580,8 +580,6 @@ section:not(.mist)>.wrap>.tool-app{border:1px solid var(--line);border-top:3px s
 }
 @media (max-width:760px){
   .hero-cols{grid-template-columns:repeat(3,1fr)}
-  .hc:nth-child(3),.hc:nth-child(4){display:none}
-  .hc:nth-child(5){border-right:0}
   .hc-go{display:none}
 }
 
@@ -655,3 +653,8 @@ section:not(.mist)>.wrap>.tool-app{border:1px solid var(--line);border-top:3px s
 .br-cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
 .more-br>a{margin-left:4px}
 @media (max-width:760px){.br-tabs.sek{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.br-tabs.sek button{min-width:140px;flex:0 0 auto}}
+
+/* Runde 13: Hero mit festen und wechselnden Spalten */
+.hc[hidden]{display:none}
+.hero-cols .hc{grid-row:1}
+.hero-cols .hc.last{border-right:0}
