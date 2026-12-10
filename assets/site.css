@@ -654,7 +654,9 @@ section:not(.mist)>.wrap>.tool-app{border:1px solid var(--line);border-top:3px s
 .more-br>a{margin-left:4px}
 @media (max-width:760px){.br-tabs.sek{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.br-tabs.sek button{min-width:140px;flex:0 0 auto}}
 
-/* Runde 13: Hero mit festen und wechselnden Spalten */
-.hc[hidden]{display:none}
-.hero-cols .hc{grid-row:1}
-.hero-cols .hc.last{border-right:0}
+/* Runde 14: Hero als Laufband, alle Branchen rücken nacheinander nach links */
+.hero-cols{display:flex;overflow:hidden;--cols:5}
+.hero-cols .hc{flex:0 0 calc(100% / var(--cols));border-right:1px solid rgba(255,255,255,.08)}
+.hero-cols.ready .hc{animation:none;opacity:1}
+.hero-cols.go .hc{transform:translateX(-100%);transition:transform 1.1s cubic-bezier(.65,0,.35,1)}
+@media (max-width:760px){.hero-cols{--cols:3}}

@@ -285,38 +285,37 @@
     box.addEventListener('pointerleave', function () { hover = false; });
     setInterval(function () {
       if (hover || document.hidden) return;
-      var vis = cols.filter(function (c) { return c.offsetParent !== null; });
+      var vis = cols.filter(function (c) { return heroVisible(c, cols); });
       cols.forEach(function (c) { c.classList.remove('on'); });
       vis[i % vis.length].classList.add('on'); i++;
     }, 3200);
   }
 
-  /* Hero: Die ersten drei Spalten bleiben (mobil zwei), die übrigen Plätze wechseln nacheinander durch alle weiteren Branchen */
+  /* Hero als Laufband: alle paar Sekunden rückt jede Branche einen Platz nach links, die erste geht hinten wieder rein */
+  var heroOff = 0;
+  function heroSlots() { return window.matchMedia('(max-width:760px)').matches ? 3 : 5; }
+  function heroVisible(c, all) { return (all.indexOf(c) - heroOff + all.length) % all.length < heroSlots(); }
   function rotate() {
     var nav = document.querySelector('.hero-cols');
     if (!nav) return;
-    var all = [].slice.call(nav.querySelectorAll('.hc')), mq = window.matchMedia('(max-width:760px)');
-    var shown = [], fix = 3, next = 0, turn = 0, hover = false;
-    function place() {
-      all.forEach(function (c) { var k = shown.indexOf(c); c.hidden = k < 0; c.style.gridColumn = k < 0 ? '' : String(k + 1); c.classList.toggle('last', k === shown.length - 1); });
-    }
-    function layout() {
-      var slots = mq.matches ? 3 : 5;
-      fix = Math.min(3, slots - 1); shown = all.slice(0, slots); next = slots; turn = 0; place();
-    }
+    var all = [].slice.call(nav.querySelectorAll('.hc')), hover = false, busy = false;
+    function place() { all.forEach(function (c, i) { c.style.order = (i - heroOff + all.length) % all.length; }); }
     nav.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') hover = true; });
     nav.addEventListener('pointerleave', function () { hover = false; });
-    if (mq.addEventListener) mq.addEventListener('change', layout);
-    layout();
-    if (reduce || all.length <= shown.length) return;
+    place();
+    setTimeout(function () { nav.classList.add('ready'); }, 1800);
+    if (reduce || all.length <= heroSlots()) return;
     setInterval(function () {
-      if (hover || document.hidden) return;
-      var pos = fix + (turn++ % (shown.length - fix)), cand;
-      do { if (next >= all.length) next = fix; cand = all[next++]; } while (shown.indexOf(cand) >= 0);
-      shown[pos].classList.remove('on');
-      cand.style.setProperty('--i', 0);
-      shown[pos] = cand; place();
-    }, 5200);
+      if (hover || busy || document.hidden) return;
+      busy = true;
+      all.forEach(function (c) { c.classList.remove('on'); });
+      nav.classList.add('go');
+      setTimeout(function () {
+        nav.classList.remove('go');
+        heroOff = (heroOff + 1) % all.length; place();
+        busy = false;
+      }, 1150);
+    }, 4200);
   }
 
   function init() {
