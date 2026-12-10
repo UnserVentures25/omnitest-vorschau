@@ -15,7 +15,15 @@
     try { localStorage.setItem(KEY, JSON.stringify(all)); } catch (e) { /* Speicher voll oder gesperrt: Vorschau läuft weiter */ }
     return lead;
   }
-  window.omniLeads = { load: load, save: save, key: KEY };
+  // Verteilung laut Fragebogen G. Pelz (10.12.2026): ZfP nach Region (Ost: BLOCK Berlin, sonst PELZ Moers),
+  // ZP: BLOCK, Personal: ANERGA, Schulung: OATG. Alles andere entscheidet die QS in der Zentrale.
+  function ost(plz) { return /^[01]/.test(plz) || /^(39|98|99)/.test(plz); }
+  function route(leistung, plz) {
+    plz = String(plz || '').replace(/\D/g, '');
+    if (leistung === 'zfp') return plz.length >= 2 && ost(plz) ? 'BLOCK' : 'PELZ';
+    return { zp: 'BLOCK', personal: 'ANERGA', schulung: 'OATG' }[leistung] || 'OMNITEST';
+  }
+  window.omniLeads = { load: load, save: save, route: route, key: KEY };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function validMail(m) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m); }
@@ -241,14 +249,65 @@
     });
   }
 
-  var TOOLS = { finder: finder, fristen: fristen, kalender: kalender, revision: revision };
+  /* ---------- Förder-Check (OATG). Inhalte laut oatg.de/faq ---------- */
+  var GQ = [
+    { k: 'lage', t: 'Was trifft auf Sie zu?', o: [['arbeitslos', 'Ich bin arbeitslos oder arbeitsuchend gemeldet'], ['beschaeftigt', 'Ich bin angestellt und möchte mich weiterbilden'], ['reha', 'Ich orientiere mich nach Unfall oder Krankheit beruflich neu'], ['firma', 'Ich bin Arbeitgeber und möchte Mitarbeiter qualifizieren']] },
+    { k: 'ziel', t: 'Was haben Sie vor?', o: [['umschulung', 'Umschulung zum Werkstoffprüfer (IHK), 28 Monate'], ['euro', 'Weiterbildung zum Euromaterialprüfer, 6 Monate'], ['kurs', 'Einzelkurs, Erneuerung oder Rezertifizierung']] },
+    { k: 'vor', t: 'Haben Sie einen Hauptschulabschluss oder einen vergleichbaren Abschluss und sprechen Deutsch in Wort und Schrift?', o: [['ja', 'Ja'], ['unsicher', 'Nicht sicher']] }
+  ];
+  var WEG = {
+    arbeitslos: ['Bildungsgutschein', 'Agentur für Arbeit, Jobcenter und kommunale Träger übernehmen mit einem Bildungsgutschein bis zu 100 % der Kosten. OATG ist nach AZAV zertifiziert und erfüllt damit die Fördervoraussetzung.', 'Vereinbaren Sie einen Termin bei Ihrer Agentur für Arbeit oder Ihrem Jobcenter und nennen Sie die Maßnahme bei OATG.'],
+    beschaeftigt: ['WeGebAU, Kurzarbeit und Qualifizierung', 'Sonderprogramme der Bundesagentur für Arbeit und der Bundesregierung zur Förderung von Arbeitnehmern und Unternehmen.', 'Sprechen Sie Ihren Arbeitgeber und die Agentur für Arbeit an. Welche Unterlagen nötig sind, klärt OATG mit Ihnen im Beratungsgespräch.'],
+    firma: ['WeGebAU, Kurzarbeit und Qualifizierung', 'Sonderprogramme der Bundesagentur für Arbeit und der Bundesregierung zur Förderung von Arbeitnehmern und Unternehmen.', 'Wenden Sie sich an den Arbeitgeber-Service der Agentur für Arbeit. Welche Maßnahme zu Ihren Mitarbeitern passt, klärt OATG mit Ihnen im Beratungsgespräch.'],
+    reha: ['Berufliche Rehabilitation', 'Teilhabe am Arbeitsleben: Förderung durch Berufsgenossenschaften, Unfallversicherungen und Rentenversicherungen möglich.', 'Sprechen Sie Ihren Reha-Träger an, zum Beispiel Berufsgenossenschaft oder Rentenversicherung, und nennen Sie die Maßnahme bei OATG.']
+  };
+  var ZIEL = {
+    umschulung: ['Umschulung Werkstoffprüfer (IHK) Systemtechnik', '28 Monate Vollzeit, je zur Hälfte Theorie und Praxis, mit Praktika in Industrieunternehmen. Abschluss: Facharbeiterbrief der IHK und Prüfungsnachweise nach DIN EN ISO 9712 in PT, MT und VT (Stufe 2) sowie RT, UT und ET (Stufe 1 und 2). Dazu ADR-Schulungsbescheinigung, Fachkunde im Strahlenschutz und SCC-Zertifikat.'],
+    euro: ['Weiterbildung Euromaterialprüfer', '6 Monate Vollzeit mit modularem Einstieg. Nach jedem Verfahren eine Qualifizierungsprüfung: PT, MT und VT (Stufe 2) sowie RT, UT und ET (Stufe 1 und 2). Dazu ADR-Schulungsbescheinigung, Fachkunde im Strahlenschutz und SCC-Zertifikat.'],
+    kurs: ['Einzelkurse und Rezertifizierungen', 'Ob ein Einzelkurs gefördert werden kann, hängt vom Einzelfall ab und klärt OATG im Beratungsgespräch. Termine und Buchung finden Sie im Buchungsportal.']
+  };
+  function foerder(box) {
+    var st = { i: 0, a: {} };
+    function step() {
+      var q = GQ[st.i];
+      box.innerHTML = '<div class="q-prog"><span style="width:' + (st.i / GQ.length * 100) + '%"></span></div><p class="q-count">Frage ' + (st.i + 1) + ' von ' + GQ.length + '</p>' +
+        '<h3 class="q-title" tabindex="-1">' + q.t + '</h3><div class="q-opts">' +
+        q.o.map(function (o) { return '<button type="button" class="q-opt" aria-pressed="' + (st.a[q.k] === o[0]) + '" data-v="' + o[0] + '"><span class="q-mark"></span>' + o[1] + '</button>'; }).join('') +
+        '</div><div class="q-nav">' + (st.i ? '<button type="button" class="q-back">← Zurück</button>' : '<span></span>') + '<span></span></div>';
+      box.querySelectorAll('.q-opt').forEach(function (b) {
+        b.addEventListener('click', function () { st.a[q.k] = b.dataset.v; st.i++; st.i < GQ.length ? step() : result(); box.querySelector('.q-title').focus({ preventScroll: true }); });
+      });
+      var back = box.querySelector('.q-back'); if (back) back.addEventListener('click', function () { st.i--; step(); });
+    }
+    function result() {
+      var w = WEG[st.a.lage], z = ZIEL[st.a.ziel];
+      box.innerHTML = '<p class="eyebrow">Ihre Orientierung</p><h3 class="q-title" tabindex="-1">Möglicher Förderweg: ' + w[0] + '</h3><div class="q-cards">' +
+        '<div class="q-card"><span class="code">Förderung</span><h4>' + w[0] + '</h4><p>' + w[1] + '</p></div>' +
+        '<div class="q-card" style="--d:90ms"><span class="code">Maßnahme</span><h4>' + z[0] + '</h4><p>' + z[1] + (st.a.ziel === 'kurs' ? ' <a href="https://buchung.oatg.de" rel="noopener">buchung.oatg.de ↗</a>' : '') + '</p></div>' +
+        '<div class="q-card" style="--d:180ms"><span class="code">Nächster Schritt</span><h4>So geht es weiter</h4><p>' + w[2] + '</p></div></div>' +
+        (st.a.vor === 'unsicher' ? '<p class="q-hint">Zugangsvoraussetzungen laut OATG: Hauptschulabschluss oder vergleichbar, Grundkenntnisse in Mathematik, Interesse an Technik, ausreichendes Sehvermögen nach DIN EN ISO 9712, trägerinterner Eignungstest, Deutsch in Wort und Schrift. Offene Fragen klären wir im Gespräch.</p>' : '') +
+        '<p class="q-hint">Eine unverbindliche Orientierung. Ob und in welcher Höhe gefördert wird, entscheidet die zuständige Stelle.</p>' +
+        '<div class="f-out">' + gate('foerder', 'Sollen wir Sie zu Förderung und Starttermin beraten? OATG meldet sich bei Ihnen.', 'Beratung anfragen') + '</div>' +
+        '<div class="q-nav"><button type="button" class="q-back">↺ Neu starten</button><span></span></div>';
+      box.querySelector('.q-back').addEventListener('click', function () { st = { i: 0, a: {} }; step(); });
+      var out = box.querySelector('.f-out');
+      bindGate(out.querySelector('form'), function (k) {
+        save({ typ: 'Förder-Check', zustaendig: 'OATG', kontakt: k, daten: { Situation: GQ[0].o.filter(function (o) { return o[0] === st.a.lage; })[0][1], Vorhaben: z[0], 'Förderweg': w[0], Voraussetzungen: st.a.vor === 'ja' ? 'erfüllt' : 'nicht sicher' } });
+        out.innerHTML = '<div class="t-done"><h3 class="q-title" tabindex="-1">Anfrage angekommen</h3><p>OATG meldet sich bei Ihnen zu Förderung und Starttermin.</p>' + PREVIEW + '</div>';
+      });
+    }
+    step();
+  }
+
+  var TOOLS = { finder: finder, fristen: fristen, kalender: kalender, revision: revision, foerder: foerder };
   function init() {
     d.querySelectorAll('[data-tool]').forEach(function (box) { var fn = TOOLS[box.dataset.tool]; if (fn) fn(box); });
     var kf = d.querySelector('#kontaktformular');
     if (kf) kf.addEventListener('submit', function () {
       var v = function (id) { var el = d.getElementById(id); return el ? el.value.trim() : ''; };
-      if (!validMail(v('f-mail')) || !v('f-nachricht') || !d.getElementById('f-ds').checked) return;
-      save({ typ: 'Kontaktformular', zustaendig: 'OMNITEST', kontakt: { name: (v('f-vorname') + ' ' + v('f-nachname')).trim(), email: v('f-mail'), telefon: v('f-tel') }, daten: { Nachricht: v('f-nachricht') } });
+      if (!validMail(v('f-mail')) || !v('f-tel') || !v('f-nachricht') || !d.getElementById('f-ds').checked) return;
+      var ls = d.getElementById('f-leistung'), lt = ls && ls.value ? ls.options[ls.selectedIndex].text : 'nicht angegeben';
+      save({ typ: 'Kontaktformular', zustaendig: route(ls ? ls.value : '', v('f-plz')), kontakt: { name: (v('f-vorname') + ' ' + v('f-nachname')).trim(), email: v('f-mail'), telefon: v('f-tel') }, daten: { Anliegen: lt, 'PLZ Einsatzort': v('f-plz') || '–', Nachricht: v('f-nachricht'), 'Rückruf': v('f-zeit') || 'egal' } });
     });
   }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', init); else init();

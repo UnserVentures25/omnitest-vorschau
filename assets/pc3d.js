@@ -164,6 +164,22 @@
     return p;
   }
 
+  function schiff() {
+    var p = [], x, j, u;
+    function beam(x) { var f = (x - 0.05) / 1.32; return 0.3 * Math.max(0, 1 - Math.pow(Math.abs(f), x > 0 ? 2.2 : 6)); }
+    for (x = -1.25; x <= 1.37; x += 0.04) {
+      var w = beam(x), dep = 0.42 - 0.1 * Math.max(0, x - 0.8), seam = Math.abs(x + 0.53) < 0.02 ? 0 : Math.abs(x - 0.47) < 0.02 ? 1 : -1;
+      for (j = 0; j <= 16; j++) { u = j / 16 * Math.PI; var q = { x: x, y: -0.05 - dep * Math.sin(u), z: w * Math.cos(u), t: seam < 0 ? 'shell' : 'weld' }; if (seam >= 0) q.k = seam; p.push(q); }
+      p.push({ x: x, y: -0.05, z: w, t: 'deck' }); p.push({ x: x, y: -0.05, z: -w, t: 'deck' });
+    }
+    for (x = -0.55; x <= 0.25; x += 0.04) { line(p, [x, -0.05, -0.17], [x, 0.25, -0.17], 8, 'body'); line(p, [x, -0.05, 0.17], [x, 0.25, 0.17], 8, 'body'); line(p, [x, 0.25, -0.17], [x, 0.25, 0.17], 8, 'body'); }
+    for (x = -0.25; x <= 0.1; x += 0.04) { line(p, [x, 0.25, -0.1], [x, 0.42, -0.1], 5, 'body'); line(p, [x, 0.25, 0.1], [x, 0.42, 0.1], 5, 'body'); }
+    line(p, [-0.08, 0.42, 0], [-0.08, 0.85, 0], 22, 'leg'); line(p, [-0.08, 0.68, -0.14], [-0.08, 0.68, 0.14], 8, 'leg');
+    ringY(p, 0.62, 0.02, 0, 0.07, 14, 'body'); line(p, [0.62, 0.05, 0], [0.85, 0.08, 0], 10, 'leg');
+    for (j = 0; j < 3; j++) for (x = -1.5; x <= 1.6; x += 0.05) p.push({ x: x, y: -0.32 - j * 0.03, z: 0.42 - j * 0.12, t: 'ground' });
+    return p;
+  }
+
   var SHAPES = {
     kuehlturm: { f: kuehlturm, hw: 1.45, ox: 0.23 },
     riesenrad: { f: riesenrad, hw: 1.15, yaw: 0.5, spin: 0.16, n: 16 },
@@ -175,7 +191,8 @@
     turbine: { f: turbine, hw: 0.9, spin: 1.6, n: 20, axis: 'z', yaw: -0.7 },
     radsatz: { f: radsatz, hw: 0.95, spin: 0.6, axis: 'z', yaw: -0.8 },
     kran: { f: kran, hw: 1.0, ox: 0.35 },
-    guss: { f: guss, hw: 0.95, axis: 'x' }
+    guss: { f: guss, hw: 0.95, axis: 'x' },
+    schiff: { f: schiff, hw: 1.4, axis: 'x', yaw: -0.55, pitch: 0.22 }
   };
 
   function Model(cv) {
@@ -240,14 +257,14 @@
     kick();
   }
 
-  /* Reiter „Außerdem“: ein Klick öffnet Beispiel mit Modell, erneuter Klick schließt. #br-<slug> öffnet direkt. */
+  /* Branchen: Sektor-Reiter zeigen immer einen Sektor, Reiter „Außerdem“ klappen auf und zu. #br-<slug> öffnet direkt. */
   function tabs() {
-    var box = document.querySelector('.br-tabs');
-    if (!box) return;
-    var btns = box.querySelectorAll('button');
+    var btns = [].slice.call(document.querySelectorAll('#schwerpunkte .br-tabs button'));
+    if (!btns.length) return;
     function open(id, scroll) {
       btns.forEach(function (b) {
-        var on = b.getAttribute('aria-controls') === id && b.getAttribute('aria-expanded') !== 'true';
+        var mine = b.getAttribute('aria-controls') === id, toggle = !b.closest('.sek');
+        var on = mine && !(toggle && b.getAttribute('aria-expanded') === 'true');
         b.setAttribute('aria-expanded', on ? 'true' : 'false');
         var p = document.getElementById(b.getAttribute('aria-controls'));
         p.hidden = !on;

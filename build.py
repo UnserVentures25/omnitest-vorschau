@@ -38,7 +38,7 @@ SERVICES = [
          desc="Schadens- und Werkstoffanalysen bei Bauteilversagen: Prüfplan, Ermittlung der Schadensursache und Schadensbericht durch erfahrene Werkstoffprüfer und Werkstoffwissenschaftler.",
          img=None,
          paras=["Bei Bauteilversagen ist die Suche nach der Schadensursache der wesentliche Faktor, um zukünftig einen gesicherten Weiterbetrieb der Produktion oder der Anlage zu gewährleisten.",
-                "Unser Team aus erfahrenen Werkstoffprüfer:innen und Werkstoffwissenschaftler:innen sowie unser fachliches Netzwerk helfen Ihnen bei der Ursachenforschung im Falle eines Bauteil- oder Anlagenschadens. Zum Einsatz kommen unterstützend die Röntgenfluoreszenzanalyse (REM) und die optische Funkenemissionsspektrometrie (OES)."],
+                "Unser Team aus erfahrenen Werkstoffprüfer:innen und Werkstoffwissenschaftler:innen sowie unser fachliches Netzwerk helfen Ihnen bei der Ursachenforschung im Falle eines Bauteil- oder Anlagenschadens. Zum Einsatz kommen unterstützend die Röntgenfluoreszenzanalyse (RFA) und die optische Funkenemissionsspektrometrie (OES)."],
          groups=["analyse"], partner="block"),
     dict(slug="materialographie", code="MG", name="Materialographie",
          teaser="Gefüge- und Strukturuntersuchungen im Labor und mobil mit ambulanter Metallographie.",
@@ -78,7 +78,7 @@ SERVICES = [
 
 PARTNER = {
     "pelz": dict(name="PELZ GmbH & Co. KG", logo="logo-pelz.png", url="https://www.pelz.de", www="www.pelz.de",
-                 sub="Moers 2 x, Recklinghausen, Köln-Godorf, Köln-Wesseling, Köln-Berzdorf, Siegen, Spelle"),
+                 sub="Moers 2 x, Spelle, Mainaschaff, Recklinghausen, Oberhausen, Köln-Godorf, Köln-Wesseling, Köln-Berzdorf, Siegen"),
     "block": dict(name="BLOCK Materialprüfungsgesellschaft mbH", logo="logo-block.png", url="https://www.block-quality.com", www="www.block-quality.com", sub="Berlin"),
     "anerga": dict(name="ANERGA GmbH", logo="logo-anerga.png", url="https://www.anerga.de", www="www.anerga.de", sub="Moers"),
     "oatg": dict(name="OMNITEST Ausbildung & Training GmbH", logo="logo-oatg.png", url="https://www.oatg.de", www="www.oatg.de", sub="Mülheim an der Ruhr"),
@@ -135,18 +135,34 @@ ASSETS = [
     ("Hoch- und Tiefbau", ["Schornsteine und Kühltürme", "Tanks und Silos", "Industriebauten", "Stahlkonstruktionen", "Gebäude", "Telekommunikationsmasten und Freileitungsmasten", "Kulturgüter und Kunstschätze", "Brücken, Tunnel und Viadukte", "Förder- und Produktionsausrüstungen", "Fracking- und Bohrausrüstungen"]),
     ("Hebezeuge und Baumaschinen", ["Turm- und Mobilkrane", "Brücken- und Portalkrane", "Hebebrücken", "Gerüstbauequipment", "Tunnelbohrmaschinen", "Baumaschinen", "Lifte und Rolltreppen", "Automobilindustrie", "Guss- und Schmiedeprodukte"]),
 ]
-# Standorte, wörtlich von der bisherigen Startseite
+# Standorte: Adressen von der bisherigen Startseite, Art und Ausstattung laut Mail Gordon Pelz vom 08.12.2026
+# Felder: Ort, Firma, Zusatz (@ = dauerhaft beim Kunden), Straße, PLZ Ort, Telefon, Fax, E-Mail, Partner, Bilder, Art, Ausstattung
 ORTE = [
-    ("Moers", "PELZ GmbH & Co. KG", "Verwaltung und Prüfzentrum 1", "Otto-Lilienthal-Str. 4", "47445 Moers", "+49-2841-16940-40", "+49-2841-16940-49", "info@pelz.de", "pelz", ["moers-1.jpg"]),
-    ("Moers", "ANERGA GmbH", "", "Otto-Lilienthal-Str. 4", "47445 Moers", "+49-2841-6078070", "", "jobs@anerga.de", "anerga", []),
-    ("Moers", "PELZ GmbH & Co. KG", "Prüfzentrum 2", "Carl-Zeiss-Str. 37", "47445 Moers", "+49-2841-16940-40", "+49-2841-16940-49", "info@pelz.de", "pelz", ["moers-3.jpg"]),
-    ("Spelle", "PELZ GmbH & Co. KG", "Prüfzentrum 3", "Dreierwalder Straße 10", "48480 Spelle", "+49-5977-20461 64", "+49-5977-20461 65", "info@pelz.de", "pelz", ["spelle-1.jpg"]),
-    ("Wesseling / Köln", "PELZ GmbH & Co. KG", "@Basell", "Brühler Straße 60", "50389 Wesseling", "+49-2236-72120 1", "", "marcel.wilken@lyondellbasell.com", "", []),
-    ("Wesseling / Köln", "PELZ GmbH & Co. KG", "@Altrad Kiel", "Hans-Sachs-Straße 24-26", "50389 Wesseling", "+49-2232-4118-108", "", "wesseling@pelz.de", "", []),
-    ("Wesseling / Köln", "PELZ GmbH & Co. KG", "@Shell Energy and Chemicals Park Rheinland", "Godorfer Haupttrasse 150", "50597 Köln", "+49-2841 16940 39", "", "shell.wesseling@pelz.de", "", []),
-    ("Recklinghausen", "PELZ GmbH & Co. KG", "Recklinghausen", "Friedrich-Ebert-Straße 33", "45659 Recklinghausen", "+49-2361-4879-200", "", "recklinghausen@pelz.de", "", []),
-    ("Berlin", "BLOCK Materialprüfungsgesellschaft mbH", "", "Meeraner Straße 19", "12681 Berlin", "+49-3035-1255-300", "+49-30351-2553-99", "info@block-quality.com", "block", ["berlin.jpg"]),
-    ("Mülheim an der Ruhr", "OMNITEST Ausbildung & Training GmbH", "Bildungsstätte", "Gewerbeallee 20 und 22", "45478 Mülheim an der Ruhr", "+49 208 3025 21 0", "+49 208 3025 21 222", "info@omnitest.com", "oatg", ["muelheim.jpg"]),
+    ("Moers", "PELZ GmbH & Co. KG", "Hauptsitz, Verwaltung und Prüfzentrum 1", "Otto-Lilienthal-Str. 4", "47445 Moers", "+49-2841-16940-40", "+49-2841-16940-49", "info@pelz.de", "pelz", ["moers-1.jpg"], "Standort",
+     "Prüfzentrum für MT, PT, VT, UT, ET, HT und PMI, Prüf-, Sortier- und Nacharbeiten. Startpunkt für Einsätze in NRW und Westdeutschland."),
+    ("Moers", "ANERGA GmbH", "", "Otto-Lilienthal-Str. 4", "47445 Moers", "+49-2841-6078070", "", "jobs@anerga.de", "anerga", [], "", ""),
+    ("Moers", "PELZ GmbH & Co. KG", "Prüfzentrum 2, Röntgencenter", "Carl-Zeiss-Str. 37", "47445 Moers", "+49-2841-16940-40", "+49-2841-16940-49", "info@pelz.de", "pelz", ["moers-3.jpg"], "Standort",
+     "Durchstrahlungsprüfung RT-F, RT-D und RT-S. Röntgenraum, Filmentwicklungslabor, Büro, 5-t-Kran."),
+    ("Spelle", "PELZ GmbH & Co. KG", "Prüfzentrum 3", "Dreierwalder Straße 10", "48480 Spelle", "+49-5977-20461 64", "+49-5977-20461 65", "info@pelz.de", "pelz", ["spelle-1.jpg"], "Standort",
+     "Prüfzentrum für MT, PT, VT, UT, ET, HT und PMI, Prüf-, Sortier- und Nacharbeiten, Röntgenraum und Filmentwicklungslabor. Startpunkt für Einsätze in Niedersachsen und Norddeutschland."),
+    ("Mainaschaff", "PELZ GmbH & Co. KG", "Standort Bayern", "", "63814 Mainaschaff", "", "", "info@pelz.de", "pelz", [], "Standort",
+     "Büro, Filmentwicklungslabor und Röntgenplatz. Startpunkt für Einsätze in Bayern und Süddeutschland."),
+    ("Recklinghausen", "PELZ GmbH & Co. KG", "@WVV", "Friedrich-Ebert-Straße 33", "45659 Recklinghausen", "+49-2361-4879-200", "", "recklinghausen@pelz.de", "", [], "Stützpunkt",
+     "Büro, Filmentwicklungslabor und zwei Röntgenräume."),
+    ("Oberhausen", "PELZ GmbH & Co. KG", "@Chemiepark OXEA", "", "Oberhausen", "", "", "info@pelz.de", "", [], "Stützpunkt",
+     "Büro, Filmentwicklungslabor und Röntgenraum."),
+    ("Köln / Wesseling", "PELZ GmbH & Co. KG", "@Chemiepark ALTRAD", "Hans-Sachs-Straße 24-26", "50389 Wesseling-Berzdorf", "+49-2232-4118-108", "", "wesseling@pelz.de", "", [], "Stützpunkt",
+     "Büro, Filmentwicklungslabor und Röntgenraum."),
+    ("Köln / Wesseling", "PELZ GmbH & Co. KG", "@Shell Rheinland Raffinerie", "Godorfer Haupttrasse 150", "50997 Köln-Godorf", "+49-2841 16940 39", "", "shell.wesseling@pelz.de", "", [], "Stützpunkt",
+     "Büro und Filmentwicklungslabor."),
+    ("Köln / Wesseling", "PELZ GmbH & Co. KG", "@Chemiepark Basell", "Brühler Straße 60", "50389 Wesseling", "+49-2236-72120 1", "", "info@pelz.de", "", [], "Stützpunkt",
+     "Büro und Filmentwicklungslabor."),
+    ("Siegen", "PELZ GmbH & Co. KG", "@Alstom", "", "Siegen", "", "", "info@pelz.de", "", [], "Stützpunkt",
+     "Büro, Filmentwicklungslabor und Röntgenraum."),
+    ("Berlin", "BLOCK Materialprüfungsgesellschaft mbH", "", "Meeraner Straße 19", "12681 Berlin-Marzahn", "+49-3035-1255-300", "+49-30351-2553-99", "info@block-quality.com", "block", ["berlin.jpg"], "Standort",
+     "Prüfzentrum für RT-F, RT-S, MT, PT, VT, UT, ET, HT und PMI, Prüf-, Sortier- und Nacharbeiten. Startpunkt für Einsätze in Berlin und Ostdeutschland."),
+    ("Mülheim an der Ruhr", "OMNITEST Ausbildung & Training GmbH", "Bildungsstätte", "Gewerbeallee 20 und 22", "45478 Mülheim an der Ruhr", "+49 208 3025 21 0", "+49 208 3025 21 222", "info@oatg.de", "oatg", ["muelheim.jpg"], "Standort",
+     "Ausbildungsstätte mit Büros, Filmentwicklungslabor und drei Röntgenräumen."),
 ]
 
 
@@ -161,12 +177,28 @@ def size(name):
     return _SIZES[name]
 
 
+def mb(f):
+    kb = os.path.getsize(os.path.join(HERE, "assets", "docs", f)) / 1024
+    return ("%.1f MB" % (kb / 1024)).replace(".", ",") if kb > 1000 else "%d KB" % kb
+
+
 def tel(n):
     return "tel:" + re.sub(r"[^\d+]", "", n)
 
 
 ZERT = ["Die PELZ GmbH & Co. KG und die BLOCK Materialprüfungsgesellschaft GmbH sind akkreditierte Prüflabore nach DIN EN ISO / IEC 17025:2018", "Die PELZ GmbH & Co. KG und die BLOCK Materialprüfungsgesellschaft GmbH haben eine Zertifizierung nach dem Regelwerk Sicherheits Certifikat Contraktoren (SCC**)", "Personalzertifizierungen nach ISO 9712 und ASNT"]
-GENEHM = ["Umgangs- und Transportgenehmigungen für radioaktive Nuklide sowie Röntgengenehmigungen für Deutschland, die Niederlande und Belgien", "Genehmigungen nach § 25 StrSchV: Arbeiten in fremden Kontrollbereichen", "Erlaubnis gewerbsmäßiger Arbeitnehmerüberlassung (AÜG)", "Beauftragung nach § 6 Absatz 1 Nr. 2 Coronavirus-Testverordnung"]
+CERTS = [
+    ("DAkkS-Akkreditierung", "DIN EN ISO/IEC 17025:2018", "PELZ GmbH & Co. KG, Moers", "D-PL-17177-01-00", "gültig ab 28.05.2024",
+     "Manuelle zerstörungsfreie Prüfung (Durchstrahlung, Ultraschall, Eindring-, Sicht- und Magnetpulverprüfung), digitale Radiographie mit Speicherfolien, Radioskopie, mobile Härteprüfung und Materialverwechslungsprüfung mit Röntgenfluoreszenzanalyse.",
+     "pelz-dakks-akkreditierung.pdf"),
+    ("SCC**-Zertifikat", "SCC-VAZ 2021, uneingeschränkt", "PELZ GmbH & Co. KG, Moers", "SCC-260622-01545", "gültig bis 23.06.2029",
+     "Qualitätssicherung und Werkstoffprüfung an den Standorten Otto-Lilienthal-Str. 4 und Carl-Zeiss-Str. 37 in Moers. Zertifiziert durch MSzert GmbH.",
+     "pelz-scc-zertifikat.pdf"),
+    ("DAkkS-Akkreditierung", "DIN EN ISO/IEC 17025:2018", "BLOCK Materialprüfungsgesellschaft mbH, Berlin", "D-PL-18198-01-00", "ausgestellt 02.03.2026",
+     "Zerstörungsfreie Prüfung (Durchstrahlung, Ultraschall, Eindring-, Magnetpulver- und Sichtprüfung), digitale Radiographie, Metallographie, Härteprüfung, Zug- und Biegeversuch sowie Materialanalytik.",
+     "block-dakks-akkreditierung.pdf"),
+]
+GENEHM = ["Umgangs- und Transportgenehmigungen für radioaktive Nuklide sowie Röntgengenehmigungen für Deutschland, die Niederlande und Belgien", "Genehmigungen nach § 25 StrSchV: Arbeiten in fremden Kontrollbereichen", "Erlaubnis gewerbsmäßiger Arbeitnehmerüberlassung (AÜG)"]
 APPROV = ["Rolls Royce approved supplier for UT, PT, ET inklusive der SABRe 2 Bestimmungen", "Rolls Royce approved supervisor Level 3 für ET und PT", "Siemens approved supplier für Gas- und Dampfturbinen / Großantriebe"]
 
 
@@ -192,7 +224,7 @@ def page(fn, title, desc, body, current="", extra="", dark_head=False):
 <meta name="theme-color" content="#0b1724">
 <link rel="icon" href="assets/img/favicon.png">
 <link rel="preload" href="assets/fonts/hanken-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/site.css?v=11">
+<link rel="stylesheet" href="assets/site.css?v=16">
 <script type="application/ld+json">%(ld)s</script>
 </head>
 <body%(bcls)s>
@@ -215,8 +247,8 @@ def page(fn, title, desc, body, current="", extra="", dark_head=False):
 </div>
 <div class="bottom"><span>© <span data-year>2026</span> OMNITEST GmbH</span><a href="#inhalt">Nach oben ↑</a></div>
 </div></footer>
-<script src="assets/leads.js?v=11" defer></script>
-%(extra)s<script src="assets/site.js?v=11" defer></script>
+<script src="assets/leads.js?v=16" defer></script>
+%(extra)s<script src="assets/site.js?v=16" defer></script>
 </body>
 </html>
 """ % dict(title=e(title), desc=e(desc), canon=canon, site=SITE, nav=nav, extra=extra, ld=json.dumps(ld, ensure_ascii=False),
@@ -266,11 +298,11 @@ STATIONS = [("Ultraschall", "PELZ"), ("Zugversuch", "BLOCK"), ("Spektral&shy;ana
 
 
 # Fotos: Unsplash-Lizenz (kommerziell frei, keine Namensnennung nötig), Quellen in docs/runde-6-umsetzung.md
-HERO_COLS = [("Kraftwerke", "kuehlturm", "kraftwerke-energie.html", "Zur Branche", "kraftwerk"),
-             ("Windkraft", "windrad", "kraftwerke-energie.html", "Zur Branche", "windkraft"),
-             ("Brücken", "bruecke", "#br-brueckenbau", "Beispiel", "bruecke"),
-             ("Fahrgeschäfte", "riesenrad", "freizeitparks-fahrgeschaefte.html", "Zur Branche", "riesenrad"),
-             ("Wasserstoff", "tank", "#br-wasserstoff", "Beispiel", "wasserstoff")]
+HERO_COLS = [("Energie", "kuehlturm", "#br-energie", "Zum Sektor", "kraftwerk"),
+             ("Chemie", "kolonne", "#br-chemie", "Zum Sektor", "chemie"),
+             ("Öl und Gas", "tank", "#br-oel-gas", "Zum Sektor", "wasserstoff"),
+             ("Mobilität und Infrastruktur", "bruecke", "#br-mobilitaet", "Zum Sektor", "bruecke"),
+             ("Verteidigung", "schiff", "#br-verteidigung", "Zum Sektor", "verteidigung")]
 
 HOME_EXTRA = {}
 
@@ -291,12 +323,12 @@ def home():
 </section>""" % cols)
     B['intro'] = ("""<section class="intro" id="gruppe"><div class="wrap">
 <div class="sh rv"><p class="idx"><span>01</span>Gruppe</p><div>
-<p class="statement">OMNITEST QUALITY ALLIANCE ist eine Gruppe von international tätigen, mittelständischen Qualitätsdienstleistern. Von zehn Standorten aus bedienen wir das gesamte Industriespektrum und sind darüber hinaus weltweit im Einsatz.</p>
+<p class="statement">OMNITEST QUALITY ALLIANCE ist eine Gruppe von international tätigen, mittelständischen Qualitätsdienstleistern. Von zwölf Standorten und Stützpunkten aus bedienen wir das gesamte Industriespektrum und sind darüber hinaus weltweit im Einsatz.</p>
 <dl class="spec">
-<div><dt>Erfahrung</dt><dd>30+ Jahre</dd></div>
-<div><dt>Standorte</dt><dd>10</dd></div>
+<div><dt>Erfahrung</dt><dd>seit 1987</dd></div>
+<div><dt>Standorte und Stützpunkte</dt><dd>12</dd></div>
 <div><dt>Unternehmen</dt><dd>4</dd></div>
-<div><dt>Prüflabore</dt><dd>ISO/IEC 17025</dd></div>
+<div><dt>Akkreditiert</dt><dd>ISO/IEC 17025</dd></div>
 </dl></div></div></div></section>""")
     st = "".join('<button class="station" type="button" role="tab" aria-selected="%s" data-st="%d"><span class="n">0%d</span><b>%s</b><small>%s</small><i class="prog"></i></button>'
                  % ("true" if i == 0 else "false", i, i + 1, n, f) for i, (n, f) in enumerate(STATIONS))
@@ -348,16 +380,21 @@ def home():
             cities.append(o[0])
     fbtn = '<button class="tab" type="button" data-show="alle" aria-selected="true">Alle</button>' + "".join('<button class="tab" type="button" data-show="%s" aria-selected="false">%s</button>' % (e(c), e(c)) for c in cities)
     lc = []
-    for city, firm, sub, street, plz, t, fax, mail, pk, imgs in ORTE:
-        lc.append('<li data-city="%s"><span class="city">%s</span><span class="who"><b>%s</b>%s</span><address>%s<br>%s</address><span class="contact"><a href="%s">%s</a><a href="mailto:%s">%s</a></span></li>'
-                  % (e(city), e(city), e(firm), "<small>%s</small>" % e(sub) if sub else "", e(street), e(plz), tel(t), e(t), mail, mail))
+    for city, firm, sub, street, plz, t, fax, mail, pk, imgs, kind, info in ORTE:
+        lc.append('<li data-city="%s"><span class="city">%s%s</span><span class="who"><b>%s</b>%s%s</span><address>%s%s</address><span class="contact">%s<a href="mailto:%s">%s</a></span></li>'
+                  % (e(city), e(city), '<i class="kind">%s</i>' % e(kind) if kind else "", e(firm), "<small>%s</small>" % e(sub.lstrip("@")) if sub else "",
+                     '<span class="equip">%s</span>' % e(info) if info else "", e(street) + "<br>" if street else "", e(plz),
+                     '<a href="%s">%s</a>' % (tel(t), e(t)) if t else "", mail, mail))
     B['standorte'] = ("""<section class="mist" id="standorte"><div class="wrap">%s<div data-filter><div class="tabs rv" role="group" aria-label="Standorte filtern">%s</div><ul class="loc rv">%s</ul></div></div></section>"""
              % (head("13", "Standorte", "In Ihrer Nähe und weltweit im Einsatz.", "Wählen Sie einen Ort, um die Ansprechpartner zu sehen."), fbtn, "".join(lc)))
     B['zert'] = ("""<section id="zertifikate"><div class="wrap">%s<div class="cols3 rv">
 <div><h3>Zertifizierungen, Akkreditierungen</h3>%s</div><div><h3>Genehmigungen</h3>%s</div><div><h3>Approvals</h3>%s</div></div>
 <div class="members rv"><div><img src="assets/img/logo-dgzfp.png" alt="Logo DGZfP" width="240" height="64"><p>PELZ GmbH &amp; Co. KG und BLOCK Materialprüfungsgesellschaft mbH sind korporative Mitglieder der DGZfP. Die DGZfP ist die Deutsche Gesellschaft für Zerstörungsfreie Prüfung e.V.</p></div>
 <div><img src="assets/img/logo-igz.jpg" alt="Logo Mitglied im iGZ"><p>ANERGA GmbH ist Mitglied im iGZ, dem Interessenverband Deutscher Zeitarbeitsunternehmen e.V.</p></div></div></div></section>"""
-             % (head("14", "Nachweise", "Akkreditierung, Zertifikate und Mitgliedschaften."), ul(ZERT, "lines"), ul(GENEHM, "lines"), ul(APPROV, "lines")))
+             % (head("14", "Nachweise", "Akkreditierung, Zertifikate und Mitgliedschaften.", "Die Urkunden stehen als PDF zum Herunterladen bereit. Den jeweils aktuellen Stand einer Akkreditierung zeigt die Datenbank der DAkkS."), ul(ZERT, "lines"), ul(GENEHM, "lines"), ul(APPROV, "lines")))
+    B['zert'] = B['zert'].replace('<div class="cols3 rv">', '<ul class="certs rv">%s</ul><div class="cols3 rv">' % "".join(
+        '<li><span class="c-k">%s<small>%s</small></span><span class="c-w"><b>%s</b>%s</span><span class="c-n">%s<small>%s</small></span><a class="c-dl" href="assets/docs/%s" download>PDF, %s <span aria-hidden="true">↓</span><span class="sr">%s %s herunterladen</span></a></li>'
+        % (e(k), e(n), e(w), "<small>%s</small>" % e(g), e(nr), e(v), f, mb(f), e(k), e(w)) for k, n, w, nr, v, g, f in CERTS), 1)
     B['kontakt'] = ("""<section class="void" id="kontakt"><div class="wrap">%s<div class="split">
 <div class="rv kontakt-box"><p>Sie haben eine Frage? Senden Sie uns eine Nachricht, wir melden uns bei Ihnen.</p>
 <address><b>OMNITEST GmbH</b><br>Otto-Lilienthal-Str. 4<br>47445 Moers</address>
@@ -366,7 +403,10 @@ def home():
 <label>Vorname<input id="f-vorname" name="vorname" type="text" autocomplete="given-name" required></label>
 <label>Nachname<input id="f-nachname" name="nachname" type="text" autocomplete="family-name" required></label>
 <label>E-Mail-Adresse<input id="f-mail" name="email" type="email" autocomplete="email" required></label>
-<label>Telefonnummer<input id="f-tel" name="telefon" type="tel" autocomplete="tel"></label>
+<label>Telefonnummer<input id="f-tel" name="telefon" type="tel" autocomplete="tel" required></label>
+<label>Worum geht es?<select id="f-leistung" name="anliegen"><option value="">bitte wählen</option><option value="zfp">Zerstörungsfreie Prüfung (ZfP)</option><option value="zp">Zerstörende Prüfung im Labor</option><option value="analyse">Schadens- und Werkstoffanalyse</option><option value="materialographie">Materialographie</option><option value="personal">Personal</option><option value="schulung">Aus- und Weiterbildung</option><option value="sonstiges">Etwas anderes</option></select></label>
+<label>PLZ des Einsatzorts<input id="f-plz" name="plz" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="5"></label>
+<label class="full">Rückruf am liebsten<select id="f-zeit" name="rueckruf"><option value="">egal</option><option>vormittags (8 bis 12 Uhr)</option><option>mittags (12 bis 14 Uhr)</option><option>nachmittags (14 bis 17 Uhr)</option></select></label>
 <label class="full">Nachricht<textarea id="f-nachricht" name="nachricht" rows="4" required></textarea></label>
 <label class="full check"><input id="f-ds" type="checkbox" required><span>Ich habe die <a href="datenschutz.html">Datenschutzerklärung</a> gelesen und bin mit der Verarbeitung meiner Angaben zur Beantwortung der Anfrage einverstanden.</span></label>
 <div class="full"><button class="btn light" type="submit">Nachricht senden</button></div>
@@ -391,9 +431,9 @@ def home():
     omni = {"maerkte": [m[0] for m in MAERKTE],
             "services": {s["slug"]: {"slug": s["slug"], "code": s["code"], "name": s["name"], "teaser": s["teaser"], "methods": methods(s),
                                      "partner": {"name": PARTNER[s["partner"]]["name"]}} for s in SERVICES}}
-    extra = '<script>window.OMNI=%s;</script><script src="assets/quiz.js?v=11" defer></script><script src="assets/pc3d.js?v=11" defer></script>' % json.dumps(omni, ensure_ascii=False).replace("</", "<\\/")
+    extra = '<script>window.OMNI=%s;</script><script src="assets/quiz.js?v=16" defer></script><script src="assets/pc3d.js?v=16" defer></script>' % json.dumps(omni, ensure_ascii=False).replace("</", "<\\/")
     page("index.html", "OMNITEST Quality Alliance | Werkstoffprüfung, Inspektion, Qualifizierung",
-         "Zerstörungsfreie und zerstörende Werkstoffprüfung, Schadensanalyse, Materialographie, Personaldienstleistungen und Weiterbildung. Mehr als 30 Jahre Erfahrung, zehn Standorte.",
+         "Zerstörungsfreie und zerstörende Werkstoffprüfung, Schadensanalyse, Materialographie, Personaldienstleistungen und Weiterbildung. Seit 1987, zwölf Standorte und Stützpunkte.",
          "\n".join(b), extra=extra, dark_head=True)
 
 
@@ -424,7 +464,7 @@ def service(s):
 def akademie():
     b = [page_head('<a href="index.html">Startseite</a> / Akademie', "Schulungszentrum für zerstörungsfreie und zerstörende Werkstoffprüfung",
                    "Die OMNITEST Ausbildung und Training GmbH ist Ihr praxisnahes Ausbildungszentrum in Mülheim an der Ruhr.",
-                   '<a class="btn" href="https://www.oatg.de" rel="noopener">Kursangebot auf oatg.de ↗</a><a class="btn ghost" href="index.html#kontakt">Kontakt aufnehmen</a>')]
+                   '<a class="btn" href="https://www.oatg.de" rel="noopener">Kursangebot auf oatg.de ↗</a><a class="btn ghost" href="werkzeuge.html#foerder">Förder-Check</a>')]
     b.append("""<section><div class="wrap"><div class="sh"><p class="idx"><span>01</span>Überblick</p><div class="split narrow"><div class="prose rv">
 <p>Die OMNITEST Ausbildung und Training GmbH (OATG) stellt sich vor: Wir sind Ihr praxisnahes Ausbildungszentrum für den Bereich zerstörungsfreie Werkstoffprüfung, zerstörende Werkstoffprüfung und Qualitätssicherung in Mülheim an der Ruhr (NRW).</p>
 <p>Mit unseren erfahrenen Dozenten und bestausgestatteten Schulungsräumen bieten wir Ihnen geförderte Fortbildungsmaßnahmen, modulare Weiterbildungen und IHK-anerkannte Umschulungen. Als anerkannte Ausbildungsstätte (ANAS) der DGZfP (Deutsche Gesellschaft für zerstörungsfreie Prüfung) führen wir auch Rezertifizierungsschulungen und Rezertifizierungsprüfungen nach DIN EN ISO 9712 durch.</p>
@@ -473,12 +513,12 @@ SCHWERPUNKTE = [
                "Geprüft werden Rohrleitungen und Komponenten, sorgfältig und zügig, mit lückenloser Dokumentation nach Norm und Kundenvorgabe. PELZ ist nach DIN EN ISO/IEC 17025 durch die DAkkS akkreditiert und nach SCC** zertifiziert."],
      "phasen": [("Neubau", "Prüftechnische Begleitung während der Errichtung, auch über mehrere Jahre."),
                 ("Revision", "Shutdown-, Turnaround- und Outage-Inspektionen mit enger Terminabstimmung und klaren Freigabeprozessen."),
-                ("Betrieb und Ausfall", "On-Stream-Inspektionen im laufenden Betrieb und Unterstützung bei ungeplanten Betriebsunterbrechungen.")],
+                ("Betrieb und Ausfall", "On-Stream-Inspektionen im laufenden Betrieb. Bei ungeplanten Ausfällen sind wir ad hoc innerhalb weniger Stunden vor Ort.")],
      "listen": [("Anlagen", ["Braunkohle und Steinkohle", "Gas und GuD", "Kernenergie", "Thermische Abfallverwertung", "Windkraft, Photovoltaik, BHKW", "Wasserstoff"]),
                 ("Komponenten", ["Gas- und Dampfturbinen", "Kessel und Öfen", "Druckrohrleitungen ND, MD, HD", "Wärmetauscher", "Kohlemühlen", "Schornsteine und Kühltürme"]),
                 ("Verfahren", ["Ultraschall mit Phased Array und TOFD", "Durchstrahlung, auch digital", "Nahradiographie RT-CPR", "Magnetpulver- und Eindringprüfung", "Videoendoskopie", "PMI, mobile Härteprüfung, Replikatechnik"])],
      "usp": ("Nahradiographie RT-CPR", "Durchstrahlungsprüfung mit deutlich kleinerem Absperrbereich. Dadurch kann direkt neben der Prüfung weitergeschweißt werden, die Baustelle steht nicht still."),
-     "beleg": "Siemens approved supplier für Gas- und Dampfturbinen sowie Großantriebe.",
+     "beleg": "Begleitete Kraftwerksneubauten, unter anderem Neurath BoA 2 und 3, Wilhelmshaven, Rotterdam, Maasvlakte und das GuD-Kraftwerk Lausward. Siemens approved supplier für Gas- und Dampfturbinen sowie Großantriebe.",
      "tool": "revision"},
     {"slug": "freizeitparks-fahrgeschaefte", "name": "Freizeitparks und Fahrgeschäfte", "kicker": "Parks · Schausteller", "shape": "riesenrad", "partner": "pelz",
      "teaser": "Zerstörungsfreie Prüfung von Fahrgeschäften und Freizeitparkanlagen, mit sorgfältiger Dokumentation.",
@@ -487,54 +527,64 @@ SCHWERPUNKTE = [
      "h1": "Prüfung von Fahrgeschäften, damit sich jeder Gast sicher fühlt.",
      "lead": "Für Freizeitparks und Schausteller: Wir finden auch kleinste Anzeigen und dokumentieren jedes Ergebnis nachvollziehbar.",
      "paras": ["Ihre Gäste sollen das gute Gefühl haben, dass jedes Fahrgeschäft einwandfrei ist. PELZ, Mitglied der OMNITEST Gruppe, bringt langjährige Erfahrung in der Prüfung von Freizeitparkanlagen und Fahrgeschäften mit.",
-               "Mit modernem Equipment finden unsere Prüfer auch kleinste Anzeigen. Umfang und Ablauf stimmen wir eng mit Ihnen ab, mit ZfP-technischer Beratung und einer sorgfältigen Dokumentation der Ergebnisse."],
-     "phasen": [("Abstimmen", "Gemeinsam legen wir fest, welche Bauteile mit welchem Verfahren geprüft werden und wann es in Ihren Betrieb passt."),
+               "Geprüft werden vor allem Schweißnähte, Achsen und Bolzen. Mit modernem Equipment finden unsere Prüfer auch kleinste Anzeigen. Umfang und Ablauf stimmen wir eng mit Ihnen ab, mit ZfP-technischer Beratung und einer sorgfältigen Dokumentation der Ergebnisse."],
+     "phasen": [("Abstimmen", "Gemeinsam legen wir fest, welche Bauteile mit welchem Verfahren geprüft werden. Die meisten Prüfungen liegen in der Winterpause, frühzeitig planen lohnt sich."),
                 ("Prüfen", "Zertifizierte Prüfer nach DIN EN ISO 9712 prüfen vor Ort, mit modernem Equipment."),
                 ("Dokumentieren", "Sie erhalten nachvollziehbare Prüfberichte für Ihre Unterlagen.")],
-     "listen": [("Für wen", ["Freizeitparks", "Schausteller", "Betreiber von Fahrgeschäften"]),
+     "listen": [("Für wen", ["Parkbetreiber", "Schausteller", "Betreiber von Fahrgeschäften"]),
                 ("Verfahren der Gruppe", ["Sichtprüfung, auch mit Videoendoskop", "Magnetpulverprüfung", "Eindringprüfung", "Ultraschallprüfung", "Wirbelstromprüfung"]),
-                ("Ihr Vorteil", ["Ein Ansprechpartner für alle Verfahren", "Zehn Standorte, kurze Wege", "Akkreditiert nach DIN EN ISO/IEC 17025"])],
+                ("Ihr Vorteil", ["Ein Ansprechpartner für alle Verfahren", "Zwölf Standorte und Stützpunkte, kurze Wege", "Akkreditiert nach DIN EN ISO/IEC 17025"])],
      "usp": None, "beleg": "", "tool": "kalender"},
 ]
 # Texte nur aus pelz.de/branchen, den Märkten, Standorten und Approvals der Gruppe
+# Sektoren laut Fragebogen G. Pelz (10.12.2026). Texte aus pelz.de/branchen, Fragebogen, Standorten und Approvals der Gruppe.
+# Felder: Slug, Name, Modell, Bildunterschrift, Text, Verfahren/Leistungen, Link (Ziel, Text) oder None
+SEKTOREN = [
+    ("energie", "Energie", "kuehlturm", "Kühlturm, Prüfband läuft über die Schale",
+     "Neue Kraftwerke entstehen, und jede Revision ist ein enges Zeitfenster. PELZ hat Kraftwerksneubauten über Jahre prüftechnisch begleitet, unter anderem Neurath BoA 2 und 3, Wilhelmshaven, Rotterdam, Maasvlakte und das GuD-Kraftwerk Lausward. Bei Revisionen und ungeplanten Ausfällen sind wir ad hoc innerhalb weniger Stunden vor Ort.",
+     ["Durchstrahlung (RT)", "Ultraschall (UT)", "Magnetpulver (MT)", "Eindringprüfung (PT)", "Sichtprüfung (VT)"], ("kraftwerke-energie.html", "Mehr zu Kraftwerken")),
+    ("chemie", "Chemie", "kolonne", "Kolonne mit Rohrleitung, Schweißnaht leuchtet",
+     "Im laufenden Betrieb, bei Revisionen und bei ungeplanten Betriebsunterbrechungen. In mehreren Chemieparks ist PELZ dauerhaft vor Ort, mit eigenem Büro, Filmentwicklungslabor und Röntgenraum: bei OXEA in Oberhausen, bei ALTRAD und bei Basell in Wesseling. SCC**-zertifiziert.",
+     ["Revision und Shutdown", "On-Stream-Inspektion", "Einsätze im Rahmenvertrag", "ZfP-Beratung"], None),
+    ("oel-gas", "Öl und Gas", "tank", "Kugelbehälter, Prüfband läuft über die Schale",
+     "Raffinerien, Leitungsnetze, Gasspeicher und Wasserstoff. In der Rheinland Raffinerie von Shell in Köln-Godorf hat PELZ einen eigenen Stützpunkt. Aktuell prüft PELZ beim Bau des Wasserstoff-Kernnetzes die Rundnähte im Pipelinebau mit Durchstrahlung. Druckbehälter, Kessel und andere Behälter prüfen wir nach den Anforderungen der Druckbehälterrichtlinien.",
+     ["Durchstrahlung im Pipelinebau", "Ultraschall", "Magnetpulver", "Eindringprüfung", "Leckageprüfung"], None),
+    ("mobilitaet", "Mobilität und Infrastruktur", "bruecke", "Schrägseilbrücke, Seil für Seil geprüft",
+     "Beim Neubau einer der weltweit größten Hubbrücken und bei der Instandhaltung der höchsten Eisenbahnbrücke Deutschlands haben die Spezialisten von PELZ lückenlos geprüft. Dazu kommen Bahn, Automobil und Luftfahrt: sicherheitsrelevante Bauteile in Serien- oder Einzelprüfung, als Rolls Royce approved supplier für UT, PT und ET.",
+     ["Brücken und Stahlbau", "Bahn", "Automobil", "Luftfahrt", "Prüf-, Sortier- und Nacharbeit"], None),
+    ("verteidigung", "Verteidigung", "schiff", "Schiffsrumpf, Prüfband läuft über die Schweißnähte",
+     "Verteidigung gehört zu den Märkten der Gruppe. Für Hersteller und Zulieferer prüfen wir Schweißverbindungen, Guss- und Schmiedeteile mit den Verfahren der Gruppe, akkreditiert nach DIN EN ISO/IEC 17025 und mit lückenloser Dokumentation. Welche Bauteile und Verfahren für Ihr Vorhaben passen, klären wir im Gespräch.",
+     ["Durchstrahlung", "Ultraschall", "Magnetpulver", "Eindringprüfung", "Sichtprüfung"], None),
+]
 WEITERE_BRANCHEN = [
-    ("wasserstoff", "Wasserstoff", "tank", "Kugelbehälter, Prüfband läuft über die Schale",
-     "Öl, Gas und Wasserstoff gehören zu den Märkten der Gruppe: Raffinerien, Leitungsnetze, Gasspeicher, Wasserstoff. Druckbehälter, Kessel und andere Behälter prüft PELZ nach den Anforderungen der Druckbehälterrichtlinien.",
-     ["Durchstrahlung", "Ultraschall", "Magnetpulver", "Eindringprüfung", "Leckageprüfung"]),
-    ("chemie", "Chemie und Raffinerien", "kolonne", "Kolonne mit Rohrleitung, Schweißnaht leuchtet",
-     "Im laufenden Betrieb oder bei geplanten und ungeplanten Betriebsunterbrechungen. PELZ hat eigene Standorte direkt im Werk: bei Basell in Wesseling und im Shell Energy and Chemicals Park Rheinland. SCC**-zertifiziert.",
-     ["Revision und Shutdown", "On-Stream-Inspektion", "ZfP-Beratung"]),
-    ("brueckenbau", "Brückenbau", "bruecke", "Schrägseilbrücke, Seil für Seil geprüft",
-     "Beim Neubau einer der weltweit größten Hubbrücken und bei der Instandhaltung der höchsten Eisenbahnbrücke Deutschlands haben die Spezialisten von PELZ während Bau und Instandhaltung lückenlos geprüft.",
-     ["Durchstrahlung", "Ultraschall", "Magnetpulver", "Eindringprüfung", "Sichtprüfung"]),
-    ("automobil", "Automobil und Motorsport", "zahnrad", "Zahnrad, Zahn für Zahn geprüft",
-     "Sicherheitsrelevante Bauteile nach strengsten Prüfkriterien, als Serien- oder Einzelprüfung, mit sorgfältiger Dokumentation der Ergebnisse.",
-     ["Serienprüfung", "Einzelprüfung", "Prüf-, Sortier- und Nacharbeit"]),
     ("luftfahrt", "Luftfahrt", "turbine", "Triebwerk, Schaufel für Schaufel geprüft",
      "Rolls Royce approved supplier für UT, PT und ET inklusive der SABRe 2 Bestimmungen, dazu Rolls Royce approved supervisor Level 3 für ET und PT.",
-     ["Ultraschall (UT)", "Eindringprüfung (PT)", "Wirbelstrom (ET)"]),
-    ("bahn", "Bahn", "radsatz", "Radsatz, Prüfband läuft über die Welle",
-     "Bahnwesen gehört zu den Märkten der Gruppe, neben Automotive, Brückenbau, Luftfahrt und Schiffsbau. Welche Bauteile und Verfahren für Ihr Vorhaben passen, klären wir im Gespräch.",
-     ["Zerstörungsfreie Prüfung", "Zerstörende Prüfung", "Schadensanalyse"]),
+     ["Ultraschall (UT)", "Eindringprüfung (PT)", "Wirbelstrom (ET)"], None),
     ("behaelter-kran", "Behälter- und Kranbau", "kran", "Turmdrehkran, Prüfband läuft über den Mast",
      "Druckbehälter und Kessel nach den Druckbehälterrichtlinien. Bei Krananlagen finden die Prüfer bautechnische Fehler, Korrosion oder Abnutzung in der Struktur, nach aktuellem Normenstand und Kundenvorgaben.",
-     ["Durchstrahlung", "Ultraschall", "Magnetpulver", "Eindringprüfung", "Leckageprüfung"]),
+     ["Durchstrahlung", "Ultraschall", "Magnetpulver", "Eindringprüfung", "Leckageprüfung"], None),
     ("guss-schmiede", "Gießereien und Schmieden", "guss", "Guss-T-Stück, Prüfband läuft durch das Bauteil",
      "Gussstücke auf Volumenfehler und Einschlüsse, Schmiedestücke auf Schmiedefalten, Risse oder Kerben. Oberflächenfehler arbeitet PELZ auf Wunsch mechanisch aus, zum Beispiel durch Schleifen.",
-     ["Durchstrahlung", "Ultraschall", "Magnetpulver", "Farbeindringprüfung"]),
+     ["Durchstrahlung", "Ultraschall", "Magnetpulver", "Farbeindringprüfung"], None),
 ]
 REFERENZ_LOGOS = [("Vattenfall", "vattenfall.svg", 3.0), ("Siemens", "siemens.svg", 4.2), ("GE", "ge.svg", 1.0), ("Deutsche Bahn", "deutsche-bahn.svg", 1.43), ("Brose", "brose.svg", 3.7)]
 
 
 def schwerpunkte_sec(idx):
-    cards = "".join('<a class="focus rv" href="%s.html"><canvas class="pc3d" data-shape="%s" aria-hidden="true"></canvas><span class="k">%s</span><h3>%s</h3><p>%s</p><span class="more">Mehr erfahren <span aria-hidden="true">→</span></span></a>'
-                    % (sp["slug"], sp["shape"], e(sp["kicker"]), e(sp["name"]), e(sp["teaser"])) for sp in SCHWERPUNKTE)
-    btns = "".join('<button type="button" aria-expanded="false" aria-controls="br-%s">%s</button>' % (sl, e(n)) for sl, n, *_ in WEITERE_BRANCHEN)
-    pans = "".join('<div class="br-p" id="br-%s" hidden><figure><canvas class="pc3d" data-shape="%s" aria-hidden="true"></canvas><figcaption>%s</figcaption></figure>'
-                   '<div><p class="k">Beispiel</p><h3>%s</h3><p>%s</p><ul class="br-v">%s</ul><a class="btn" href="#check">Prüfbedarf klären</a></div></div>'
-                   % (sl, sh, e(cap), e(n), e(t), "".join("<li>%s</li>" % e(v) for v in vs)) for sl, n, sh, cap, t, vs in WEITERE_BRANCHEN)
-    return ('<section class="mist" id="schwerpunkte"><div class="wrap">%s<div class="focus-grid">%s</div><div class="more-br rv"><p class="idx">Außerdem</p><div class="br-tabs">%s</div><a href="unternehmen.html#maerkte">Alle Märkte</a></div><div class="br-panels">%s</div></div></section>'
-            % (head(idx, "Branchen", "Wo wir am meisten bewegen.", "Zwei Schwerpunkte, in denen die Gruppe seit vielen Jahren prüft. Weitere Branchen: antippen für ein Beispiel."), cards, btns, pans))
+    def btn(sl, n, on, num=""):
+        return '<button type="button" aria-expanded="%s" aria-controls="br-%s">%s%s</button>' % ("true" if on else "false", sl, '<span class="n">%s</span>' % num if num else "", e(n))
+
+    def pan(sl, n, sh, cap, t, vs, lnk, on, kick):
+        more = '<a class="btn ghost" href="%s">%s</a>' % (lnk[0], e(lnk[1])) if lnk else ""
+        return ('<div class="br-p" id="br-%s"%s><figure><canvas class="pc3d" data-shape="%s" aria-hidden="true"></canvas><figcaption>%s</figcaption></figure>'
+                '<div><p class="k">%s</p><h3>%s</h3><p>%s</p><ul class="br-v">%s</ul><p class="br-cta"><a class="btn" href="#check">Prüfbedarf klären</a>%s</p></div></div>'
+                % (sl, "" if on else " hidden", sh, e(cap), kick, e(n), e(t), "".join("<li>%s</li>" % e(v) for v in vs), more))
+    sek_btns = "".join(btn(x[0], x[1], i == 0, "%02d" % (i + 1)) for i, x in enumerate(SEKTOREN))
+    more_btns = "".join(btn(x[0], x[1], False) for x in WEITERE_BRANCHEN)
+    pans = "".join(pan(*x, on=(i == 0), kick="Sektor %02d" % (i + 1)) for i, x in enumerate(SEKTOREN)) + "".join(pan(*x, on=False, kick="Beispiel") for x in WEITERE_BRANCHEN)
+    return ('<section class="mist" id="schwerpunkte"><div class="wrap">%s<div class="br-tabs sek rv" role="group" aria-label="Sektoren">%s</div><div class="br-panels">%s</div>'
+            '<div class="more-br rv"><p class="idx">Außerdem</p><div class="br-tabs">%s</div><a href="freizeitparks-fahrgeschaefte.html">Freizeitparks und Fahrgeschäfte</a><a href="unternehmen.html#maerkte">Alle Märkte</a></div></div></section>'
+            % (head(idx, "Branchen", "Fünf Sektoren, ein Ansprechpartner.", "In diesen Sektoren prüft die Gruppe am meisten und wächst weiter. Wählen Sie einen Sektor für Beispiele und Verfahren."), sek_btns, pans, more_btns))
 
 
 def referenzen_sec(idx):
@@ -544,20 +594,21 @@ def referenzen_sec(idx):
     one = [tile(n, f, r, False) for n, f, r in REFERENZ_LOGOS] + [tile(n, f, r, True) for n, f, r in REFERENZ_LOGOS]
     names = '<div class="marquee" role="region" aria-label="Kunden (Auswahl)"><ul class="mq-track">%s%s</ul></div>' % ("".join(one), "".join(o.replace("<li>", '<li aria-hidden="true">').replace('alt="Logo ', 'data-a="') for o in one))
     vor_ort = [o for o in ORTE if o[2].startswith("@")]
-    vo = "".join("<li><b>%s</b><span>%s, %s</span></li>" % (e(o[2][1:]), e(o[3]), e(o[4].split(" ", 1)[1])) for o in vor_ort)
+    vo = "".join("<li><b>%s</b><span>%s</span></li>" % (e(o[2][1:]), e(o[0])) for o in vor_ort)
     return """<section class="void" id="referenzen"><div class="wrap">%s
 <div class="rv">%s</div><p class="wm-cap rv">Auswahl aus Kunden der BLOCK Materialprüfungsgesellschaft</p>
 <div class="ref-grid rv">
 <div><h3>Approvals</h3><ul class="lines">%s</ul></div>
 <div><h3>Dauerhaft vor Ort bei Kunden</h3><ul class="lines onsite">%s</ul></div>
-<div class="ref-slot"><h3>Kraftwerksprojekte</h3><p>Ausgewählte Projekte aus Neubau und Revision mit Anlage, Zeitraum und Leistung.</p><p class="pv">Vorschau: Die Referenzliste wird nach Freigabe durch die Kunden ergänzt.</p></div>
+<div><h3>Kraftwerksneubauten (Auswahl)</h3><ul class="lines"><li>Kraftwerk Neurath, BoA 2 und 3</li><li>Kraftwerk Wilhelmshaven</li><li>Kraftwerk Rotterdam</li><li>Kraftwerk Maasvlakte</li><li>GuD-Kraftwerk Lausward</li></ul></div>
 </div><p class="tool-links deeper on-dark rv"><span>Tiefer einsteigen</span><a href="unternehmen.html#zertifikate">Zertifikate und Genehmigungen</a><a href="unternehmen.html#unternehmen">Die vier Unternehmen</a><a href="standorte.html">Alle Standorte</a></p></div></section>""" % (head(idx, "Referenzen", "Für wen wir prüfen.", "Konzerne, Betreiber und Mittelstand vertrauen seit Jahrzehnten auf die Unternehmen der Gruppe."), names, "".join("<li>%s</li>" % e(a) for a in APPROV), vo)
 
 
 TOOLS = [("finder", "Verfahrens-Finder", "Welches Prüfverfahren passt zu meinem Bauteil? Vier Fragen, sofort ein Ergebnis.", "werkzeuge.html#finder"),
          ("fristen", "Zertifikats-Fristen", "Wann läuft meine Qualifikation nach ISO 9712 ab? Fristen berechnen und in den Kalender übernehmen.", "werkzeuge.html#fristen"),
          ("kalender", "Prüfkalender Fahrgeschäfte", "Nächste Prüfung eintragen, rechtzeitig erinnert werden.", "freizeitparks-fahrgeschaefte.html#werkzeug"),
-         ("revision", "Revision planen", "Revisionstermin und Komponenten angeben, wir melden uns mit einem Prüfkonzept.", "kraftwerke-energie.html#werkzeug")]
+         ("revision", "Revision planen", "Revisionstermin und Komponenten angeben, wir melden uns mit einem Prüfkonzept.", "kraftwerke-energie.html#werkzeug"),
+         ("foerder", "Förder-Check", "Wird meine Umschulung oder Weiterbildung gefördert? Drei Fragen, sofort eine Orientierung.", "werkzeuge.html#foerder")]
 
 
 def werkzeuge_teaser(idx):
@@ -591,7 +642,7 @@ def branche(sp):
          "kalender": ("Prüfkalender", "Tragen Sie Ihre Fahrgeschäfte und den nächsten Prüftermin ein. Sie erhalten den Termin für Ihren Kalender und auf Wunsch eine Erinnerung per E-Mail.")}[sp["tool"]]
     b.append('<section class="mist" id="werkzeug"><div class="wrap">%s%s</div></section>' % (head("05", "Werkzeug", t[0], t[1]), tool_box(sp["tool"])))
     b.append(cta_band())
-    page(sp["slug"] + ".html", sp["title"], sp["desc"], "\n".join(b), extra='<script src="assets/pc3d.js?v=11" defer></script>')
+    page(sp["slug"] + ".html", sp["title"], sp["desc"], "\n".join(b), extra='<script src="assets/pc3d.js?v=16" defer></script>')
 
 
 def werkzeuge():
@@ -599,10 +650,11 @@ def werkzeuge():
                    "Kostenlos und ohne Anmeldung nutzbar. Das Ergebnis sehen Sie sofort, auf Wunsch schicken wir es Ihnen per E-Mail.")]
     b.append('<section id="finder"><div class="wrap">%s%s</div></section>' % (head("01", "Verfahrens-Finder", "Welches Prüfverfahren passt?", "Vier Fragen zu Bauteil und Fragestellung. Das Ergebnis ist eine erste Orientierung, das endgültige Verfahren legen unsere Prüfaufsichten nach Norm und Bauteil fest."), tool_box("finder")))
     b.append('<section class="mist" id="fristen"><div class="wrap">%s%s</div></section>' % (head("02", "Zertifikats-Fristen", "Wann läuft Ihre Qualifikation ab?", "Für Prüfpersonal nach DIN EN ISO 9712, Strahlenschutz und ADR. Laut unserer Akademie gelten diese Nachweise fünf Jahre, die Verlängerung nach ISO 9712 wird innerhalb von sechs Monaten vor Ablauf beantragt."), tool_box("fristen")))
-    rest = "".join('<a class="tool-card rv" href="%s"><span class="n">%02d</span><h3>%s</h3><p>%s</p><span class="ar" aria-hidden="true">→</span></a>' % (h, i + 3, e(n), e(t)) for i, (_, n, t, h) in enumerate(TOOLS[2:]))
-    b.append('<section><div class="wrap">%s<div class="tool-grid two">%s</div></div></section>' % (head("03", "Für Ihre Branche", "Weitere Werkzeuge."), rest))
+    b.append('<section id="foerder"><div class="wrap">%s%s</div></section>' % (head("03", "Förder-Check", "Wird Ihre Aus- oder Weiterbildung gefördert?", "Für Umschulung, Weiterbildung und Kurse bei der OMNITEST Ausbildung und Training GmbH. Drei Fragen, die Angaben stammen von oatg.de."), tool_box("foerder")))
+    rest = "".join('<a class="tool-card rv" href="%s"><span class="n">%02d</span><h3>%s</h3><p>%s</p><span class="ar" aria-hidden="true">→</span></a>' % (h, i + 4, e(n), e(t)) for i, (_, n, t, h) in enumerate(TOOLS[2:4]))
+    b.append('<section class="mist"><div class="wrap">%s<div class="tool-grid two">%s</div></div></section>' % (head("04", "Für Ihre Branche", "Weitere Werkzeuge."), rest))
     b.append(cta_band())
-    page("werkzeuge.html", "Werkzeuge: Verfahrens-Finder und Zertifikats-Fristen | OMNITEST",
+    page("werkzeuge.html", "Werkzeuge: Verfahrens-Finder, Zertifikats-Fristen, Förder-Check | OMNITEST",
          "Kostenlose Werkzeuge für Prüfpraxis: Welches ZfP-Verfahren passt zu meinem Bauteil? Wann läuft meine Qualifikation nach ISO 9712 ab?", "\n".join(b), current="werkzeuge.html")
 
 
@@ -610,7 +662,7 @@ def admin():
     b = ['<section class="admin"><div class="wrap"><div class="adm-head"><div><p class="idx">Interner Bereich</p><h1>Anfragen</h1></div><div class="adm-act"><button class="btn ghost sm" type="button" data-demo>Beispieldaten laden</button><button class="btn sm" type="button" data-csv>Als CSV exportieren</button></div></div>'
          '<div class="note"><p><strong>Vorschau des Admin-Bereichs.</strong> Beim Livegang läuft er mit Login und Server, und jede Anfrage löst eine E-Mail an die zuständige Firma aus. In dieser Vorschau sehen Sie nur Anfragen, die in diesem Browser abgeschickt wurden, sowie Beispieldaten.</p></div>'
          '<div id="admin-app" aria-live="polite"></div></div></section>']
-    page("admin.html", "Anfragen | OMNITEST intern", "Interner Bereich: Anfragen aus Website, Bedarfs-Check und Werkzeugen.", "\n".join(b), extra='<script src="assets/admin.js?v=11" defer></script>')
+    page("admin.html", "Anfragen | OMNITEST intern", "Interner Bereich: Anfragen aus Website, Bedarfs-Check und Werkzeugen.", "\n".join(b), extra='<script src="assets/admin.js?v=16" defer></script>')
 
 
 def unternehmen():
@@ -626,12 +678,12 @@ def unternehmen():
 
 def standorte():
     B = HOME_EXTRA
-    b = [page_head('<a href="index.html">Startseite</a> / Standorte', "Zehn Standorte, weltweit im Einsatz.",
-                   "Wählen Sie einen Ort, um die Ansprechpartner zu sehen. Für alle Anliegen genügt eine Anfrage an OMNITEST.",
+    b = [page_head('<a href="index.html">Startseite</a> / Standorte', "Zwölf Standorte und Stützpunkte, weltweit im Einsatz.",
+                   "Standorte mit eigenem Prüfzentrum und Stützpunkte direkt in den Werken unserer Kunden. Für alle Anliegen genügt eine Anfrage an OMNITEST.",
                    '<a class="btn" href="index.html#kontakt">Prüfung anfragen</a>'),
          B["standorte"], cta_band()]
     page("standorte.html", "Standorte der OMNITEST Gruppe | OMNITEST",
-         "Standorte der OMNITEST Gruppe in Moers, Spelle, Wesseling, Köln, Recklinghausen, Berlin und Mülheim an der Ruhr mit Ansprechpartnern.", "\n".join(b), current="standorte.html")
+         "Standorte und Stützpunkte der OMNITEST Gruppe in Moers, Spelle, Mainaschaff, Berlin, Mülheim an der Ruhr, Recklinghausen, Oberhausen, Köln, Wesseling und Siegen.", "\n".join(b), current="standorte.html")
 
 
 home()
