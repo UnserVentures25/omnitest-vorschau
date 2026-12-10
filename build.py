@@ -36,7 +36,7 @@ SERVICES = [
          teaser="Ursachenforschung bei Bauteil- und Anlagenschäden, vom Prüfplan bis zum Schadensbericht.",
          title="Schadensanalyse und Werkstoffanalyse | OMNITEST",
          desc="Schadens- und Werkstoffanalysen bei Bauteilversagen: Prüfplan, Ermittlung der Schadensursache und Schadensbericht durch erfahrene Werkstoffprüfer und Werkstoffwissenschaftler.",
-         img=None,
+         img=("schadensanalyse.jpg", "Prüferin untersucht eine Probe am Mikroskop"),
          paras=["Bei Bauteilversagen ist die Suche nach der Schadensursache der wesentliche Faktor, um zukünftig einen gesicherten Weiterbetrieb der Produktion oder der Anlage zu gewährleisten.",
                 "Unser Team aus erfahrenen Werkstoffprüfer:innen und Werkstoffwissenschaftler:innen sowie unser fachliches Netzwerk helfen Ihnen bei der Ursachenforschung im Falle eines Bauteil- oder Anlagenschadens. Zum Einsatz kommen unterstützend die Röntgenfluoreszenzanalyse (RFA) und die optische Funkenemissionsspektrometrie (OES)."],
          groups=["analyse"], partner="block"),
@@ -44,7 +44,7 @@ SERVICES = [
          teaser="Gefüge- und Strukturuntersuchungen im Labor und mobil mit ambulanter Metallographie.",
          title="Materialographie und Metallographie | OMNITEST",
          desc="Gefüge- und Strukturuntersuchungen an Werkstoffen, Bauteilen und Anlagentechnik: Metallographie im Labor und ambulante Metallographie (Replikatechnik) im Feld.",
-         img=None,
+         img=("materialographie.jpg", "Auflichtmikroskop für Gefügeuntersuchungen"),
          paras=["Mit Hilfe verschiedener Methoden führen wir Gefüge- und Strukturuntersuchungen an Werkstoffen, Bauteilen und Anlagentechnik durch.",
                 "Dabei kommen in der Metallographie labortechnische mikroskopische Verfahren inklusive der entsprechenden Probenpräparation zum Einsatz. Im Feld werden mobile Methoden zur Ermittlung von Hinweisen zu Gefügeveränderungen mittels ambulanter Metallographie (Replikatechnik) eingesetzt.",
                 "Im Bereich der Materialographie bieten wir speziell auf Sie zugeschnittene Angebotspakete für ein Höchstmaß an Effizienz und Flexibilität. Unsere Labore in Berlin verfügen über ausreichend Serienkapazitäten."],
@@ -70,7 +70,7 @@ SERVICES = [
          teaser="Zertifizierungs-, Überwachungs- und Wiederholungsaudits als externer Lead- oder Co-Auditor.",
          title="Beratung und Audits in der Qualitätssicherung | OMNITEST",
          desc="Durchführung von Zertifizierungs-, Überwachungs- und Wiederholungsaudits als externer Lead- oder Co-Auditor im Auftrag von Zertifizierungsgesellschaften.",
-         img=None,
+         img=("beratung.jpg", "Zwei Prüfer mit Schutzhelm besprechen Unterlagen in einer Industriehalle"),
          paras=["Durchführung von Zertifizierungs-, Überwachungs- und Wiederholungsaudits als externer Lead- oder Co-Auditor im Auftrag von Zertifizierungsgesellschaften.",
                 "Im Bereich der zerstörungsfreien Werkstoffprüfung bieten wir speziell auf Sie zugeschnittene Angebotspakete für ein Höchstmaß an Effizienz und Flexibilität."],
          groups=[], partner="pelz"),
@@ -224,13 +224,13 @@ def page(fn, title, desc, body, current="", extra="", dark_head=False):
 <meta name="theme-color" content="#0b1724">
 <link rel="icon" href="assets/img/favicon.png">
 <link rel="preload" href="assets/fonts/hanken-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/site.css?v=20">
+<link rel="stylesheet" href="assets/site.css?v=21">
 <script type="application/ld+json">%(ld)s</script>
 </head>
 <body%(bcls)s>
 <a class="skip" href="#inhalt">Zum Inhalt springen</a>
 <header class="hdr"><div class="wrap">
-<a class="logo" href="index.html"><img src="assets/img/logo-omnitest.png?v=20" alt="OMNITEST Quality Alliance, zur Startseite" width="725" height="261"></a>
+<a class="logo" href="index.html"><img src="assets/img/logo-omnitest.png?v=21" alt="OMNITEST Quality Alliance, zur Startseite" width="725" height="261"></a>
 <button class="burger" aria-label="Menü öffnen" aria-expanded="false" aria-controls="hauptmenue"><span></span><span></span></button>
 <nav class="nav" id="hauptmenue" aria-label="Hauptmenü">%(nav)s<a class="btn sm" href="index.html#kontakt">Prüfung anfragen</a></nav>
 </div></header>
@@ -247,8 +247,8 @@ def page(fn, title, desc, body, current="", extra="", dark_head=False):
 </div>
 <div class="bottom"><span>© <span data-year>2026</span> OMNITEST GmbH</span><a href="#inhalt">Nach oben ↑</a></div>
 </div></footer>
-<script src="assets/leads.js?v=20" defer></script>
-%(extra)s<script src="assets/site.js?v=20" defer></script><script src="assets/fx.js?v=20" defer></script>
+<script src="assets/leads.js?v=21" defer></script>
+%(extra)s<script src="assets/site.js?v=21" defer></script><script src="assets/fx.js?v=21" defer></script>
 </body>
 </html>
 """ % dict(title=e(title), desc=e(desc), canon=canon, site=SITE, nav=nav, extra=extra, ld=json.dumps(ld, ensure_ascii=False),
@@ -436,7 +436,7 @@ def home():
     omni = {"maerkte": [m[0] for m in MAERKTE],
             "services": {s["slug"]: {"slug": s["slug"], "code": s["code"], "name": s["name"], "teaser": s["teaser"], "methods": methods(s),
                                      "partner": {"name": PARTNER[s["partner"]]["name"]}} for s in SERVICES}}
-    extra = '<script>window.OMNI=%s;</script><script src="assets/quiz.js?v=20" defer></script><script src="assets/pc3d.js?v=20" defer></script>' % json.dumps(omni, ensure_ascii=False).replace("</", "<\\/")
+    extra = '<script>window.OMNI=%s;</script><script src="assets/quiz.js?v=21" defer></script><script src="assets/pc3d.js?v=21" defer></script>' % json.dumps(omni, ensure_ascii=False).replace("</", "<\\/")
     page("index.html", "OMNITEST Quality Alliance | Werkstoffprüfung, Inspektion, Qualifizierung",
          "Zerstörungsfreie und zerstörende Werkstoffprüfung, Schadensanalyse, Materialographie, Personaldienstleistungen und Weiterbildung. Seit 1987, zwölf Standorte und Stützpunkte.",
          "\n".join(b), extra=extra, dark_head=True)
@@ -647,7 +647,7 @@ def branche(sp):
          "kalender": ("Prüfkalender", "Tragen Sie Ihre Fahrgeschäfte und den nächsten Prüftermin ein. Sie erhalten den Termin für Ihren Kalender und auf Wunsch eine Erinnerung per E-Mail.")}[sp["tool"]]
     b.append('<section class="mist" id="werkzeug"><div class="wrap">%s%s</div></section>' % (head("05", "Werkzeug", t[0], t[1]), tool_box(sp["tool"])))
     b.append(cta_band())
-    page(sp["slug"] + ".html", sp["title"], sp["desc"], "\n".join(b), extra='<script src="assets/pc3d.js?v=20" defer></script>')
+    page(sp["slug"] + ".html", sp["title"], sp["desc"], "\n".join(b), extra='<script src="assets/pc3d.js?v=21" defer></script>')
 
 
 def werkzeuge():
@@ -667,7 +667,7 @@ def admin():
     b = ['<section class="admin"><div class="wrap"><div class="adm-head"><div><p class="idx">Interner Bereich</p><h1>Anfragen</h1></div><div class="adm-act"><button class="btn ghost sm" type="button" data-demo>Beispieldaten laden</button><button class="btn sm" type="button" data-csv>Als CSV exportieren</button></div></div>'
          '<div class="note"><p><strong>Vorschau des Admin-Bereichs.</strong> Beim Livegang läuft er mit Login und Server, und jede Anfrage löst eine E-Mail an die zuständige Firma aus. In dieser Vorschau sehen Sie nur Anfragen, die in diesem Browser abgeschickt wurden, sowie Beispieldaten.</p></div>'
          '<div id="admin-app" aria-live="polite"></div></div></section>']
-    page("admin.html", "Anfragen | OMNITEST intern", "Interner Bereich: Anfragen aus Website, Bedarfs-Check und Werkzeugen.", "\n".join(b), extra='<script src="assets/admin.js?v=20" defer></script>')
+    page("admin.html", "Anfragen | OMNITEST intern", "Interner Bereich: Anfragen aus Website, Bedarfs-Check und Werkzeugen.", "\n".join(b), extra='<script src="assets/admin.js?v=21" defer></script>')
 
 
 def unternehmen():
