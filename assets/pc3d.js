@@ -285,21 +285,29 @@
     box.addEventListener('pointerleave', function () { hover = false; });
     setInterval(function () {
       if (hover || document.hidden) return;
-      var vis = cols.filter(function (c) { return heroVisible(c, cols); });
+      var vis = cols.filter(function (c) { return heroVisible(c); });
       cols.forEach(function (c) { c.classList.remove('on'); });
       vis[i % vis.length].classList.add('on'); i++;
     }, 3200);
   }
 
   /* Hero als Laufband: alle paar Sekunden rückt jede Branche einen Platz nach links, die erste geht hinten wieder rein */
-  var heroOff = 0;
-  function heroSlots() { return window.matchMedia('(max-width:760px)').matches ? 3 : 5; }
-  function heroVisible(c, all) { return (all.indexOf(c) - heroOff + all.length) % all.length < heroSlots(); }
+  var heroOff = 0, heroSeq = [], heroMq = window.matchMedia('(max-width:760px)');
+  function heroSlots() { return heroMq.matches ? 3 : 5; }
+  function heroVisible(c) { var n = heroSeq.length; return (heroSeq.indexOf(c) - heroOff + n) % n < heroSlots(); }
+  /* Handy: Start mit Gordons Wachstumssektoren Energie, Chemie, Verteidigung (Fragebogen 10.12.), danach alle übrigen */
+  function heroOrder(cols) {
+    var seq = cols.slice();
+    if (heroMq.matches) { var v = seq.filter(function (c) { return c.getAttribute('href') === '#br-verteidigung'; })[0]; if (v) { seq.splice(seq.indexOf(v), 1); seq.splice(2, 0, v); } }
+    return seq;
+  }
   function rotate() {
     var nav = document.querySelector('.hero-cols');
     if (!nav) return;
-    var all = [].slice.call(nav.querySelectorAll('.hc')), hover = false, busy = false;
+    var cols = [].slice.call(nav.querySelectorAll('.hc')), hover = false, busy = false;
+    heroSeq = heroOrder(cols); var all = heroSeq;
     function place() { all.forEach(function (c, i) { c.style.order = (i - heroOff + all.length) % all.length; }); }
+    if (heroMq.addEventListener) heroMq.addEventListener('change', function () { heroSeq = all = heroOrder(cols); heroOff = 0; place(); });
     nav.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') hover = true; });
     nav.addEventListener('pointerleave', function () { hover = false; });
     place();
