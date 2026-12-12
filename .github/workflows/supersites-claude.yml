@@ -3,13 +3,17 @@
 # veroeffentlichen: Entwurf in main übernehmen, statische Seiten gehen live, Apps werden gebaut und auf SuperSites gestartet.
 # Statische Seite: site/ im Projektordner, sonst der Projektordner selbst, wenn dort index.html ohne package.json liegt.
 # verwerfen: Entwurf-Branch löschen.
+# wiederherstellen: einen früheren Stand des Projektordners (Eingabe stand) als neuen Entwurf ablegen. Ohne Claude.
+# Live-Runde (Auftrag beginnt mit /supersite-live <URL>): der Ablauf startet die Runde selbst, bevor Claude da ist,
+# und schickt jede gespeicherte Fassung sofort an SuperSites. live.<Domain> zeigt sie wie der lokale Vorschau-Server.
 # abrechnung "api:<Limit in USD>": Kunden-Auftrag läuft mit dem Secret ANTHROPIC_API_KEY statt mit CLAUDE_CODE_OAUTH_TOKEN, mit Kostenlimit.
+# eigen "1": Auftrag in einem Bereich mit eigenem Claude-Zugang. Der Ablauf holt ihn einmal bei SuperSites ab, Yves' Zugang bleibt außen vor.
 name: SuperSites Claude
 
 on:
   workflow_dispatch:
     inputs:
-      mode: { description: "auftrag | veroeffentlichen | verwerfen", required: true, default: auftrag }
+      mode: { description: "auftrag | veroeffentlichen | verwerfen | wiederherstellen", required: true, default: auftrag }
       prompt: { description: "Auftrag", required: true }
       run_id: { description: "SuperSites-Auftrag", required: true }
       token: { description: "Einmal-Schlüssel", required: true }
@@ -17,9 +21,12 @@ on:
       dir: { description: "Projektordner im Repo", required: false, default: "." }
       gast: { description: "1 = Auftrag eines Kunden, läuft eingeschränkt", required: false, default: "" }
       abrechnung: { description: "api:<Limit in USD> = Kunden-Auftrag über den Anthropic-Schlüssel", required: false, default: "" }
+      eigen: { description: "1 = Auftrag mit dem eigenen Claude-Zugang des Bereichs", required: false, default: "" }
+      stand: { description: "wiederherstellen: Commit (40 Zeichen), mit ~1 der Stand davor", required: false, default: "" }
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: supersites-${{ inputs.dir }}
@@ -38,20 +45,45 @@ jobs:
       DIR: ${{ inputs.dir }}
       GAST: ${{ inputs.gast }}
       ABRECHNUNG: ${{ inputs.abrechnung }}
+      EIGEN: ${{ inputs.eigen }}
+      STAND: ${{ inputs.stand }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      # Feste Version: spart die Suche nach der neuesten und lässt sich zwischenspeichern. Nur nach Prüfung anheben.
+      CLAUDE_VERSION: "2.1.332"
+      LIGHTHOUSE_VERSION: "13.5.0"
+      # Live-Runden: Modell und Denkaufwand wie lokal. Ohne Repo-Variable wie normale Aufträge.
+      LIVE_MODELL: ${{ vars.SUPERSITES_LIVE_MODELL || 'opus' }}
+      LIVE_EFFORT: ${{ vars.SUPERSITES_LIVE_EFFORT || 'high' }}
     steps:
       - name: Eingaben prüfen
         run: |
           echo "::add-mask::$RUN_TOKEN"
-          case "$MODE" in auftrag|veroeffentlichen|verwerfen) ;; *) echo "Unbekannter Modus"; exit 1;; esac
+          case "$MODE" in auftrag|veroeffentlichen|verwerfen|wiederherstellen) ;; *) echo "Unbekannter Modus"; exit 1;; esac
+          if [ "$MODE" = wiederherstellen ]; then [[ "$STAND" =~ ^[0-9a-f]{40}(~1)?$ ]] || { echo "Ungültiger Stand"; exit 1; }
+          else [ -z "$STAND" ] || { echo "Stand nur beim Wiederherstellen"; exit 1; }; fi
           [[ "$GAST" == "" || "$GAST" == "1" ]] || { echo "Ungültige Eingabe"; exit 1; }
           [[ -z "$ABRECHNUNG" || "$ABRECHNUNG" =~ ^api:[0-9]{1,4}\.[0-9]{2}$ ]] || { echo "Ungültige Abrechnung"; exit 1; }
           # Der API-Schlüssel nur im eingeschränkten Kunden-Modus, nie mit Yves' Setup, Diensten und Befehlen
           [[ -z "$ABRECHNUNG" || "$GAST" == "1" ]] || { echo "Abrechnung nur für Kunden-Aufträge"; exit 1; }
+          [[ "$EIGEN" == "" || "$EIGEN" == "1" ]] || { echo "Ungültige Eingabe"; exit 1; }
+          [[ -z "$EIGEN" || ( "$GAST" != "1" && -z "$ABRECHNUNG" ) ]] || { echo "Eigener Zugang nur für Aufträge aus einem Bereich"; exit 1; }
           [[ "$DIR" == "." || "$DIR" =~ ^[a-z0-9][a-z0-9-]{0,59}$ ]] || { echo "Ungültiger Ordner"; exit 1; }
           [[ "$API" =~ ^https://[a-z0-9.-]+/api/agent$ ]] || { echo "Ungültige API"; exit 1; }
           if [ "$DIR" = "." ]; then echo "BRANCH=entwurf" >> "$GITHUB_ENV"; else echo "BRANCH=entwurf/$DIR" >> "$GITHUB_ENV"; fi
           echo '{}' > /tmp/meta.json
+          # Live-Runde erkennen: nur Yves' eigene Aufträge, Befehl am Anfang, Adresse dahinter
+          if [ "$MODE" = auftrag ] && [ "$GAST" != 1 ]; then
+            ERSTE=$(printf '%s' "$PROMPT" | head -n 3 | tr '\n' ' ' | head -c 400)
+            if grep -qiE '^[[:space:]]*/?(supersite[- ]live|live-website|website-show)([[:space:]]|$)' <<<"$ERSTE"; then
+              U=$(grep -oiE 'https?://[A-Za-z0-9.-]+(:[0-9]+)?(/[^[:space:]"<>]*)?' <<<"$ERSTE" | head -1 || true)
+              [ -n "$U" ] || U=$(grep -oiE '(^|[[:space:]])([A-Za-z0-9-]+\.)+[A-Za-z]{2,}(/[^[:space:]"<>]*)?' <<<"$ERSTE" | grep -viE 'supersites24' | head -1 | tr -d '[:space:]' || true)
+              if [[ "$U" =~ ^(https?://)?[A-Za-z0-9.-]+\.[A-Za-z]{2,}(:[0-9]+)?(/[^[:space:]\"\<\>]*)?$ ]]; then
+                echo "LIVE=1" >> "$GITHUB_ENV"; echo "LIVE_URL=$U" >> "$GITHUB_ENV"
+                echo "LIVE_VORSCHAU=https://live.${API#https://}" | sed 's#/api/agent$#/#' >> "$GITHUB_ENV"
+                echo "Live-Runde: $U"
+              fi
+            fi
+          fi
 
       - uses: actions/checkout@v4
         with: { fetch-depth: 0, persist-credentials: false }
@@ -66,7 +98,7 @@ jobs:
           git config user.email "supersites@users.noreply.github.com"
 
       - name: Entwurf-Branch
-        if: inputs.mode == 'auftrag'
+        if: inputs.mode == 'auftrag' || inputs.mode == 'wiederherstellen'
         run: |
           # checkout hat alle Branches geholt; ls-remote ginge ohne Zugangsdaten bei privaten Repos schief
           if git show-ref --verify --quiet "refs/remotes/origin/$BRANCH"; then
@@ -80,16 +112,126 @@ jobs:
         if: inputs.mode == 'auftrag'
         with: { node-version: 22 }
 
+      - name: Claude Code zwischenspeichern
+        if: inputs.mode == 'auftrag'
+        uses: actions/cache@v4
+        with:
+          path: ~/.claude-cli
+          key: claude-cli-${{ runner.os }}-${{ env.CLAUDE_VERSION }}-lh${{ env.LIGHTHOUSE_VERSION }}
+
+      # Alles, was nicht aufeinander wartet, läuft gleichzeitig: Claude installieren, Abschirmung installieren,
+      # Setup holen und (Live) die Runde starten. Die Zeiten stehen danach in der Zusammenfassung des Ablaufs.
+      - name: Vorbereiten
+        if: inputs.mode == 'auftrag'
+        run: |
+          T0=$(date +%s%3N); echo "$T0" > /tmp/t0
+          # Zeitpunkt, zu dem der Auftrag angestoßen wurde (Klick im Dashboard), für Countdown und Messung
+          AUSGELOEST=$(GH_TOKEN="${{ github.token }}" gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at 2>/dev/null || true)
+          AUSGELOEST=$(date -d "${AUSGELOEST:-now}" +%s%3N 2>/dev/null || echo "$T0"); echo "$AUSGELOEST" > /tmp/ausgeloest
+          log() { echo "$(( $(date +%s%3N) - AUSGELOEST )) $*" >> /tmp/zeiten.txt; }
+          log "Vorbereiten beginnt"
+          export PATH="$HOME/.claude-cli/bin:$PATH"; echo "$HOME/.claude-cli/bin" >> "$GITHUB_PATH"
+          ( if [ "$(claude --version 2>/dev/null | cut -d' ' -f1)" != "$CLAUDE_VERSION" ]; then
+              npm i -g --prefix "$HOME/.claude-cli" "@anthropic-ai/claude-code@$CLAUDE_VERSION" >/dev/null 2>&1
+            fi; log "Claude Code bereit" ) &
+          P1=$!
+          if [ "$GAST" != "1" ]; then
+            # Abschirmung für Befehle, die Claude startet (siehe CLAUDE_CODE_SUBPROCESS_ENV_SCRUB unten); Chrome braucht die Freigabe ebenso
+            sudo sysctl -qw kernel.apparmor_restrict_unprivileged_userns=0 2>/dev/null || true
+            ( sudo apt-get install -y -qq socat bubblewrap >/dev/null 2>&1; log "Abschirmung bereit" ) &
+            P2=$!
+            curl -fsS -H "x-run-id: $RUN_ID" -H "x-run-token: $RUN_TOKEN" "$API/setup" | tar -xz -C "$HOME" --warning=no-unknown-keyword
+            log "Setup geladen"
+          fi
+          if [ "${LIVE:-}" = 1 ]; then
+            SHOW=/tmp/supersite-show
+            echo "SUPERSITE_ORDNER=$SHOW" >> "$GITHUB_ENV"
+            # Hochladen jeder neuen Fassung, solange Claude arbeitet. Eigene Datei, damit "Entwurf speichern" sie zum Schluss noch einmal aufrufen kann.
+            cat > /tmp/live.sh <<'LIVE'
+          #!/usr/bin/env bash
+          # live.sh schleife | einmal: neu/ (+ Vorher-Bilder unter _show/) als Entwurf hochladen, sobald sich etwas ändert
+          SHOW=/tmp/supersite-show; ST=/tmp/live-stage; A=$(cat /tmp/ausgeloest)
+          log() { echo "$(( $(date +%s%3N) - A )) $*" >> /tmp/zeiten.txt; }
+          hoch() {
+            rm -rf "$ST"; mkdir -p "$ST/_show"
+            rsync -a --no-links --delete --exclude '.*' "$SHOW/neu/" "$ST/"
+            mkdir -p "$ST/_show"
+            for f in vorher-desktop.png vorher-mobil.png vergleich.html; do [ -f "$SHOW/$f" ] && cp "$SHOW/$f" "$ST/_show/"; done
+            printf '{"run":"%s","start":%s}' "$RUN_ID" "$A" > "$ST/_show/runde.json"
+            tar -czf /tmp/live.tgz -C "$ST" .
+            curl -fsS --max-time 30 -X POST -H "x-run-id: $RUN_ID" -H "x-run-token: $RUN_TOKEN" -H 'content-type: application/gzip' \
+              --data-binary @/tmp/live.tgz "$API/upload?ziel=entwurf" >/dev/null || return 1
+            if grep -q 'class="marke">VORHER' "$SHOW/neu/index.html"; then log "Fassung hochgeladen (Vorher-Bild, $(du -k /tmp/live.tgz | cut -f1) KB)"
+            else log "Fassung hochgeladen (neue Seite, $(du -k /tmp/live.tgz | cut -f1) KB)"; fi
+          }
+          stand() { find "$SHOW/neu" "$SHOW"/vorher-*.png -type f -printf '%T@ %s %p\n' 2>/dev/null | sort | md5sum; }
+          if [ "${1:-}" = einmal ]; then hoch; exit; fi
+          LETZT=""
+          while :; do
+            if [ -f "$SHOW/neu/index.html" ]; then
+              S=$(stand)
+              if [ "$S" != "$LETZT" ]; then
+                sleep 0.3  # Claude schreibt die Datei in einem Zug; kurz warten, damit keine halbe Fassung hochgeht
+                S=$(stand); hoch && LETZT=$S
+              fi
+            fi
+            sleep 1
+          done
+          LIVE
+            # Runde starten wie lokal: Ordner, Seite holen, Vorher-Bilder. Vorschau zeigt live.<Domain>, kein Fenster, kein lokaler Server.
+            SUPERSITE_ORDNER=$SHOW SUPERSITE_VORSCHAU_URL="$LIVE_VORSCHAU" SUPERSITE_OHNE_SERVER=1 \
+              bash "$HOME/.claude/skills/supersite/scripts/start.sh" "$LIVE_URL" > /tmp/start.txt 2>&1 || true
+            cat /tmp/start.txt
+            log "Runde gestartet (start.sh fertig)"
+            [ -s "$SHOW/vorher-desktop.png" ] || echo "::warning::Vorher-Bild fehlt (Chrome im Runner gescheitert)"
+            [ -s "$SHOW/inhalt.md" ] || echo "::warning::Seite konnte nicht geholt werden, Claude liest sie selbst"
+            nohup bash /tmp/live.sh schleife > /tmp/live.log 2>&1 &
+            echo $! > /tmp/live.pid
+            # Lighthouse wie lokal: installieren und die alte Seite messen, ohne dass Claude darauf wartet
+            CHROME_PATH=$(command -v google-chrome || command -v chromium || true) nohup bash -c '
+              command -v lighthouse >/dev/null 2>&1 || npm i -g --prefix "$HOME/.claude-cli" "lighthouse@$LIGHTHOUSE_VERSION" >/dev/null 2>&1
+              # start.sh misst selbst, wenn Lighthouse schon im Zwischenspeicher lag
+              [ -f /tmp/supersite-show/pruefung/vorher.json ] || pgrep -f "lighthouse.*vorher.json" >/dev/null || "$HOME/.claude-cli/bin/lighthouse" "$LIVE_URL" --quiet --chrome-flags="--headless=new" \
+                --only-categories=performance,seo,accessibility,best-practices --output=json --output-path=/tmp/supersite-show/pruefung/vorher.json
+              echo "$(( $(date +%s%3N) - $(cat /tmp/ausgeloest) )) Lighthouse vorher fertig ($([ -s /tmp/supersite-show/pruefung/vorher.json ] && echo ok || echo fehlt))" >> /tmp/zeiten.txt
+            ' > /tmp/lighthouse.log 2>&1 &
+          fi
+          wait $P1 ${P2:-}
+          log "Vorbereiten fertig"
+          claude --version
+
       - name: Claude Code mit Yves' Setup
         if: inputs.mode == 'auftrag'
         env:
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ !startsWith(inputs.abrechnung, 'api:') && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
-          ANTHROPIC_API_KEY: ${{ startsWith(inputs.abrechnung, 'api:') && secrets.ANTHROPIC_API_KEY || '' }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ inputs.eigen != '1' && !startsWith(inputs.abrechnung, 'api:') && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
+          ANTHROPIC_API_KEY: ${{ inputs.eigen != '1' && startsWith(inputs.abrechnung, 'api:') && secrets.ANTHROPIC_API_KEY || '' }}
         working-directory: ${{ inputs.dir }}
         run: |
           [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ] || unset CLAUDE_CODE_OAUTH_TOKEN
           if [ -n "${ANTHROPIC_API_KEY:-}" ]; then echo "::add-mask::$ANTHROPIC_API_KEY"; else unset ANTHROPIC_API_KEY; fi
-          npm i -g @anthropic-ai/claude-code >/dev/null 2>&1
+          OWN=""
+          if [ "$EIGEN" = 1 ]; then
+            # Eigener Zugang des Bereichs: genau einmal abholen, nur in dieser Shell halten
+            unset CLAUDE_CODE_OAUTH_TOKEN ANTHROPIC_API_KEY
+            if ! command -v bwrap >/dev/null || ! command -v socat >/dev/null; then
+              printf '%s' "Die Abschirmung für Befehle ist auf dem GitHub-Rechner nicht bereit. Bitte den Auftrag neu starten." > /tmp/summary.txt
+              echo fehler > /tmp/status; echo '{}' > /tmp/meta.json
+              exit 0
+            fi
+            R=$(curl -sS --max-time 20 -w '\n%{http_code}' -H "x-run-id: $RUN_ID" -H "x-run-token: $RUN_TOKEN" "$API/claude-zugang") || R=$'\n000'
+            CODE=${R##*$'\n'}; BODY=${R%$'\n'*}; unset R
+            ART=$(jq -r '.art // empty' <<<"$BODY" 2>/dev/null || true)
+            OWN=$(jq -r '.wert // empty' <<<"$BODY" 2>/dev/null || true)
+            unset BODY
+            [ -z "$OWN" ] || echo "::add-mask::$OWN"
+            if [ "$CODE" = 200 ] && [ "$ART" = abo ] && [ -n "$OWN" ]; then export CLAUDE_CODE_OAUTH_TOKEN="$OWN"
+            elif [ "$CODE" = 200 ] && [ "$ART" = api ] && [ -n "$OWN" ]; then export ANTHROPIC_API_KEY="$OWN"
+            else
+              printf '%s' "Euer eigener Claude-Zugang konnte nicht geladen werden. Prüft ihn unter Claude-Zugang und startet den Auftrag neu." > /tmp/summary.txt
+              echo fehler > /tmp/status; echo '{}' > /tmp/meta.json
+              exit 0
+            fi
+          fi
           BUDGET=()
           if [[ "$ABRECHNUNG" == api:* ]]; then
             LIMIT=${ABRECHNUNG#api:}
@@ -122,10 +264,6 @@ jobs:
               > /tmp/claude.json
             set -e
           else
-          # Abschirmung für Befehle, die Claude startet (siehe CLAUDE_CODE_SUBPROCESS_ENV_SCRUB unten)
-          sudo apt-get install -y -qq socat bubblewrap >/dev/null 2>&1
-          sudo sysctl -qw kernel.apparmor_restrict_unprivileged_userns=0 2>/dev/null || true
-          curl -fsS -H "x-run-id: $RUN_ID" -H "x-run-token: $RUN_TOKEN" "$API/setup" | tar -xz -C "$HOME"
           # Verbundene Dienste (MCP) der Person, die den Auftrag gestartet hat
           MCP=(); MCP_TOOLS=""
           if curl -fsS -H "x-run-id: $RUN_ID" -H "x-run-token: $RUN_TOKEN" "$API/mcp" -o "$RUNNER_TEMP/mcp.json" 2>/dev/null \
@@ -140,21 +278,46 @@ jobs:
           # Gedächtnis zum Auftrag: wird abgeholt statt als Eingabe geschickt, damit es im Ablauf nicht sichtbar ist
           MEM=$(curl -fsS -H "x-run-id: $RUN_ID" -H "x-run-token: $RUN_TOKEN" "$API/gedaechtnis" 2>/dev/null || true)
           FULL_PROMPT="$PROMPT"; if [ -n "$MEM" ]; then FULL_PROMPT="$PROMPT"$'\n\n'"$MEM"; fi
+          if [ "${LIVE:-}" = 1 ]; then
+            FULL_PROMPT="$FULL_PROMPT"$'\n\n'"Live-Runde in der Cloud: start.sh ist schon gelaufen, nicht noch einmal starten. Ausgabe:"$'\n'"$(cat /tmp/start.txt)"$'\n'"Arbeite in $SUPERSITE_ORDNER/neu. Jede gespeicherte Fassung erscheint nach wenigen Sekunden unter $LIVE_VORSCHAU (Yves scrollt dort, OBS zeigt dieselbe Adresse). Kein Fenster öffnen, keinen lokalen Server starten. Nichts ins Repo schreiben, das übernimmt der Ablauf am Ende."
+            echo "$(( $(date +%s%3N) - $(cat /tmp/ausgeloest) )) Claude startet" >> /tmp/zeiten.txt
+          fi
           set +e
           PLUGINS=(); for d in "$HOME"/.supersites-plugins/*/; do PLUGINS+=(--plugin-dir "$d"); done
+          MODELL=opus; EFFORT=high; LIVE_TOOLS=""
+          if [ "${LIVE:-}" = 1 ]; then
+            MODELL=$LIVE_MODELL; EFFORT=$LIVE_EFFORT
+            [[ "$MODELL" =~ ^[a-z0-9.-]{1,40}$ ]] || MODELL=opus
+            case "$EFFORT" in low|medium|high|xhigh|max) ;; *) EFFORT=high;; esac
+            export CHROME_PATH=$(command -v google-chrome || command -v chromium || true)
+            # Befehle, die der Skill lokal benutzt (Design-Sammlung durchsehen, Bilder laden, Lighthouse); python3 und bash sind ohnehin erlaubt
+            LIVE_TOOLS=",Bash(cd:*),Bash(sed:*),Bash(echo:*),Bash(find:*),Bash(wc:*),Bash(sort:*),Bash(tail:*),Bash(du:*),Bash(curl:*),Bash(lighthouse:*),Bash(for:*)"
+            echo "Modell: $MODELL, Aufwand: $EFFORT"
+          fi
           # Befehle, die Claude startet (npm, python3, bash), bekommen weder den Claude-Zugang noch den Einmal-Schlüssel zu sehen
           env -u RUN_TOKEN -u RUN_ID CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1 \
-          claude -p "$FULL_PROMPT" --model opus --effort high --output-format json --permission-mode acceptEdits --max-turns 200 \
+          claude -p "$FULL_PROMPT" --model "$MODELL" --effort "$EFFORT" --output-format json --permission-mode acceptEdits --max-turns 200 \
             --append-system-prompt "Antworte immer auf Deutsch, auch in der Zusammenfassung am Ende. Befolge ~/.claude/CLAUDE.md." \
             "${PLUGINS[@]}" "${MCP[@]}" \
             --add-dir "$HOME/.claude/skills" "$HOME/.supersites-plugins" "$HOME/Desktop/claudecode/Webdesigns" /tmp \
-            --allowedTools "Read,Edit,Write,Glob,Grep,Skill,TodoWrite,Task,Bash(npm install:*),Bash(npm ci:*),Bash(npm run build:*),Bash(npm run lint:*),Bash(npx tsc:*),Bash(npx -y lighthouse:*),Bash(ls:*),Bash(cat:*),Bash(head:*),Bash(mkdir:*),Bash(cp:*),Bash(mv:*),Bash(rm -rf _quelle),Bash(grep:*),Bash(python3:*),Bash(bash:*),Bash(git status:*),Bash(git diff:*)$MCP_TOOLS" \
+            --allowedTools "Read,Edit,Write,Glob,Grep,Skill,TodoWrite,Task,Bash(npm install:*),Bash(npm ci:*),Bash(npm run build:*),Bash(npm run lint:*),Bash(npx tsc:*),Bash(npx -y lighthouse:*),Bash(ls:*),Bash(cat:*),Bash(head:*),Bash(mkdir:*),Bash(cp:*),Bash(mv:*),Bash(rm -rf _quelle),Bash(grep:*),Bash(python3:*),Bash(bash:*),Bash(git status:*),Bash(git diff:*)$MCP_TOOLS$LIVE_TOOLS" \
             > /tmp/claude.json
           set -e
           fi
+          unset CLAUDE_CODE_OAUTH_TOKEN ANTHROPIC_API_KEY
           jq -r '.result // "Keine Antwort von Claude."' /tmp/claude.json > /tmp/summary.txt || echo "Claude ist abgebrochen." > /tmp/summary.txt
           jq '{input_tokens: ((.usage.input_tokens // 0) + (.usage.cache_creation_input_tokens // 0) + (.usage.cache_read_input_tokens // 0)), output_tokens: (.usage.output_tokens // 0), cost_usd: (.total_cost_usd // 0), duration_ms: (.duration_ms // 0)}' /tmp/claude.json > /tmp/meta.json 2>/dev/null || echo '{}' > /tmp/meta.json
           if jq -e '.is_error == false' /tmp/claude.json >/dev/null 2>&1; then echo fertig > /tmp/status; else echo fehler > /tmp/status; fi
+          # Der eigene Zugang darf weder in der Antwort noch im Repo landen
+          if [ -n "$OWN" ]; then
+            ORTE=(/tmp/claude.json /tmp/summary.txt "$GITHUB_WORKSPACE"); [ -d /tmp/supersite-show ] && ORTE+=(/tmp/supersite-show)
+            if grep -rqaF --exclude-dir=.git -f <(printf '%s' "$OWN") -- "${ORTE[@]}"; then
+              rm -f /tmp/claude.json; echo '{}' > /tmp/meta.json
+              printf '%s' "Der Auftrag wurde aus Sicherheitsgründen abgebrochen." > /tmp/summary.txt; echo fehler > /tmp/status
+              echo "::error::Die Claude-Ausgabe enthielt den eigenen Claude-Zugang"; exit 1
+            fi
+          fi
+          unset OWN
 
       # Nichts, was einen Claude-Schlüssel enthält, darf gespeichert, hochgeladen oder gemeldet werden
       - name: Ausgabe auf die Claude-Schlüssel prüfen
@@ -184,6 +347,24 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if [ "${LIVE:-}" = 1 ]; then
+            # Letzte Fassung sicher hochladen (auch wenn Claude abgebrochen ist), dann die Seite als site/ ins Projekt
+            [ -f /tmp/live.pid ] && kill "$(cat /tmp/live.pid)" 2>/dev/null || true
+            if [ -f /tmp/supersite-show/neu/index.html ]; then
+              bash /tmp/live.sh einmal || echo "::warning::Letzte Live-Fassung konnte nicht hochgeladen werden"
+              if [ "$(cat /tmp/status)" = "fertig" ]; then
+                mkdir -p "$DIR/site"
+                rsync -a --no-links --delete --exclude '.*' /tmp/supersite-show/neu/ "$DIR/site/"
+                for f in inhalt.md pruefbericht.md; do [ -f "/tmp/supersite-show/$f" ] && cp "/tmp/supersite-show/$f" "$DIR/$f"; done
+              fi
+            fi
+            {
+              echo "### Live-Runde: Zeiten ab Klick (ms)"
+              echo '```'; cat /tmp/zeiten.txt 2>/dev/null; echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          elif [ -f /tmp/zeiten.txt ]; then
+            { echo "### Kaltstart (ms ab Klick)"; echo '```'; cat /tmp/zeiten.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
           [ "$(cat /tmp/status)" = "fertig" ] || exit 0
           if [ "$GAST" = "1" ]; then
             # Der eingeschränkte Modus legt unter Linux leere Platzhalter für geschützte Dateien an; die gehören nicht in den Entwurf
@@ -201,6 +382,12 @@ jobs:
             GESPERRT='(^|/)(\.claude/|\.github/|\.mcp\.json$|CLAUDE(\.local)?\.md$|AGENTS\.md$)'
             git diff --cached --name-only -z | grep -zEi "$GESPERRT" | xargs -0 -r git reset -q -- || true
             if git diff --cached --name-only | grep -qEi "$GESPERRT"; then echo "Gesperrte Dateien im Entwurf"; exit 1; fi
+            # Eine Verknüpfung könnte beim Hochladen der Vorschau in ein anderes Projekt zeigen
+            if git diff --cached --raw --no-renames | grep -qE '^:[0-7]{6} (120000|160000) '; then
+              echo "Die Änderung enthält Verknüpfungen (Symlinks oder Submodule) und wurde verworfen." > /tmp/summary.txt
+              echo fehler > /tmp/status
+              exit 1
+            fi
           fi
           if ! git diff --cached --quiet; then
             git commit -qm "SuperSites: $(printf '%s' "$PROMPT" | tr '\n' ' ' | head -c 72)"
@@ -208,7 +395,13 @@ jobs:
             git rev-parse HEAD > /tmp/sha
           fi
           rm -f /tmp/site.tgz
-          if [ -f "$DIR/site/index.html" ]; then
+          # Verknüpfungen gehören nicht in die Vorschau: sie könnten in ein anderes Projekt zeigen
+          if [ -L "$DIR/site" ]; then rm -f "$DIR/site"; fi
+          if [ -d "$DIR/site" ]; then find "$DIR/site" -type l -exec rm -f {} +; fi
+          if [ ! -f "$DIR/package.json" ]; then find "$DIR" -name .git -prune -o -type l -exec rm -f {} +; fi
+          if [ "${LIVE:-}" = 1 ]; then
+            : # Der Entwurf ist schon hochgeladen (mit Vorher-Bild und Rundenzeit für live.<Domain>)
+          elif [ -f "$DIR/site/index.html" ]; then
             tar -czf /tmp/site.tgz -C "$DIR/site" .
           elif [ -f "$DIR/index.html" ] && [ ! -f "$DIR/package.json" ]; then
             # Fertige Seite direkt im Projektordner (ohne Bau): ohne versteckte Dateien und Notizen
@@ -232,6 +425,10 @@ jobs:
           fi
           git rev-parse HEAD > /tmp/sha
           rm -f /tmp/site.tgz
+          # Verknüpfungen gehören nicht in die Vorschau: sie könnten in ein anderes Projekt zeigen
+          if [ -L "$DIR/site" ]; then rm -f "$DIR/site"; fi
+          if [ -d "$DIR/site" ]; then find "$DIR/site" -type l -exec rm -f {} +; fi
+          if [ ! -f "$DIR/package.json" ]; then find "$DIR" -name .git -prune -o -type l -exec rm -f {} +; fi
           if [ -f "$DIR/site/index.html" ]; then
             tar -czf /tmp/site.tgz -C "$DIR/site" .
           elif [ -f "$DIR/index.html" ] && [ ! -f "$DIR/package.json" ]; then
@@ -279,6 +476,70 @@ jobs:
             --data-binary @/tmp/app.tgz "$API/upload?ziel=live&art=$ART" | jq -r '.host // empty')
           [ -n "$HOST" ]
           echo "Die App ist gebaut und läuft auf SuperSites: https://$HOST/" > /tmp/summary.txt
+          echo fertig > /tmp/status
+
+      # Versionsverlauf: der Projektordner bekommt genau den Inhalt des früheren Stands, als neuer Commit auf dem Entwurf.
+      # Nichts wird gelöscht oder überschrieben, auch das Wiederherstellen lässt sich zurücknehmen.
+      - name: Stand wiederherstellen
+        if: inputs.mode == 'wiederherstellen'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo fehler > /tmp/status
+          SHA=${STAND%"~1"}
+          if ! git cat-file -e "$SHA^{commit}" 2>/dev/null; then
+            git fetch -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$SHA" 2>/dev/null || true
+          fi
+          if ! ZIEL=$(git rev-parse -q --verify "$STAND^{commit}" 2>/dev/null); then
+            echo "Dieser Stand ist nicht mehr vorhanden." > /tmp/summary.txt; exit 0
+          fi
+          # Rückgängig gilt nur für eine Änderung, die SuperSites selbst gespeichert hat
+          if [ "$STAND" != "$SHA" ]; then
+            if [ "$(git rev-list --parents -n 1 "$SHA" | wc -w)" != 2 ] || ! git log -1 --format=%s "$SHA" | grep -q '^SuperSites: '; then
+              echo "Dieser Auftrag lässt sich nicht mehr rückgängig machen." > /tmp/summary.txt; exit 0
+            fi
+          fi
+          if [ -z "$(git ls-tree "$ZIEL" -- "$DIR/" | head -c 1)" ]; then
+            echo "Zu diesem Zeitpunkt gab es im Projekt noch keinen Inhalt. Es wurde nichts geändert." > /tmp/summary.txt; exit 0
+          fi
+          if [ "$DIR" = "." ]; then
+            # Eigenes Repo: die Abläufe unter .github bleiben, wie sie sind
+            git restore -q --source="$ZIEL" --staged --worktree -- . ':(exclude,top).github'
+          else
+            git restore -q --source="$ZIEL" --staged --worktree -- "$DIR"
+          fi
+          if [ "$GAST" = "1" ]; then
+            # Was Aufträge oder den Ablauf steuert, und Schlüsseldateien bleiben bei Kunden auf dem heutigen Stand
+            GESPERRT='(^|/)(\.claude/|\.github/|\.mcp\.json$|CLAUDE(\.local)?\.md$|AGENTS\.md$)|(^|/)[^/]*\.env[^/]*$|\.(pem|key)$'
+            git diff --cached --name-only --no-renames -z HEAD | { grep -zEi "$GESPERRT" || true; } | GIT_LITERAL_PATHSPECS=1 xargs -0 -r git restore -q --source=HEAD --staged --worktree --
+            if git diff --cached --name-only --no-renames -z HEAD | grep -zEiq "$GESPERRT"; then echo "Gesperrte Dateien im Stand"; exit 1; fi
+            # Eine Verknüpfung könnte beim Hochladen der Vorschau in ein anderes Projekt zeigen
+            if git diff --cached --raw --no-renames HEAD | grep -qE '^:(120000|160000) |^:[0-7]{6} (120000|160000) '; then
+              echo "Der Stand enthält Verknüpfungen und wurde nicht übernommen." > /tmp/summary.txt; exit 0
+            fi
+          fi
+          if git diff --cached --quiet; then
+            echo "Das Projekt ist schon auf diesem Stand. Es wurde nichts geändert." > /tmp/summary.txt
+            echo fertig > /tmp/status; exit 0
+          fi
+          git commit -qm "SuperSites: früheren Stand wiederhergestellt (${ZIEL:0:7})"
+          git push -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$BRANCH"
+          git rev-parse HEAD > /tmp/sha
+          rm -f /tmp/site.tgz
+          # Verknüpfungen gehören nicht in die Vorschau: sie könnten in ein anderes Projekt zeigen
+          if [ -L "$DIR/site" ]; then rm -f "$DIR/site"; fi
+          if [ -d "$DIR/site" ]; then find "$DIR/site" -type l -exec rm -f {} +; fi
+          if [ ! -f "$DIR/package.json" ]; then find "$DIR" -name .git -prune -o -type l -exec rm -f {} +; fi
+          if [ -f "$DIR/site/index.html" ]; then
+            tar -czf /tmp/site.tgz -C "$DIR/site" .
+          elif [ -f "$DIR/index.html" ] && [ ! -f "$DIR/package.json" ]; then
+            tar -czf /tmp/site.tgz --exclude='./.*' --exclude='*.md' -C "$DIR" .
+          fi
+          if [ -f /tmp/site.tgz ]; then
+            curl -fsS -X POST -H "x-run-id: $RUN_ID" -H "x-run-token: $RUN_TOKEN" -H 'content-type: application/gzip' \
+              --data-binary @/tmp/site.tgz "$API/upload?ziel=entwurf" >/dev/null
+          fi
+          echo "Der frühere Stand liegt jetzt als Entwurf vor. Mit „Veröffentlichen“ geht er live." > /tmp/summary.txt
           echo fertig > /tmp/status
 
       - name: Verwerfen
