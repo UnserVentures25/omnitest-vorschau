@@ -51,6 +51,9 @@ jobs:
       # Feste Version: spart die Suche nach der neuesten und lässt sich zwischenspeichern. Nur nach Prüfung anheben.
       CLAUDE_VERSION: "2.1.332"
       LIGHTHOUSE_VERSION: "13.5.0"
+      # Browser zum Bedienen der Seite (gleiche Version wie das Plugin am Mac) und Doku-Suche ctx7, nur für Yves' eigene Aufträge
+      CHROME_MCP_VERSION: "1.11.0"
+      CTX7_VERSION: "0.13.3"
       # Live-Runden: Modell und Denkaufwand wie lokal. Ohne Repo-Variable wie normale Aufträge.
       LIVE_MODELL: ${{ vars.SUPERSITES_LIVE_MODELL || 'opus' }}
       LIVE_EFFORT: ${{ vars.SUPERSITES_LIVE_EFFORT || 'high' }}
@@ -117,7 +120,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.claude-cli
-          key: claude-cli-${{ runner.os }}-${{ env.CLAUDE_VERSION }}-lh${{ env.LIGHTHOUSE_VERSION }}
+          key: claude-cli-${{ runner.os }}-${{ env.CLAUDE_VERSION }}-lh${{ env.LIGHTHOUSE_VERSION }}-cd${{ env.CHROME_MCP_VERSION }}-c7${{ env.CTX7_VERSION }}
 
       # Alles, was nicht aufeinander wartet, läuft gleichzeitig: Claude installieren, Abschirmung installieren,
       # Setup holen und (Live) die Runde starten. Die Zeiten stehen danach in der Zusammenfassung des Ablaufs.
@@ -140,6 +143,12 @@ jobs:
             sudo sysctl -qw kernel.apparmor_restrict_unprivileged_userns=0 2>/dev/null || true
             ( sudo apt-get install -y -qq socat bubblewrap >/dev/null 2>&1; log "Abschirmung bereit" ) &
             P2=$!
+            if [ "$EIGEN" != 1 ] && [ "${LIVE:-}" != 1 ]; then
+              ( chrome-devtools-mcp --version 2>/dev/null | grep -qx "$CHROME_MCP_VERSION" && ctx7 --version 2>/dev/null | grep -qx "$CTX7_VERSION" \
+                  || npm i -g --ignore-scripts --prefix "$HOME/.claude-cli" "chrome-devtools-mcp@$CHROME_MCP_VERSION" "ctx7@$CTX7_VERSION" >/dev/null 2>&1
+                log "Browser und Doku-Suche bereit" ) &
+              P3=$!
+            fi
             curl -fsS -H "x-run-id: $RUN_ID" -H "x-run-token: $RUN_TOKEN" "$API/setup" | tar -xz -C "$HOME" --warning=no-unknown-keyword
             log "Setup geladen"
           fi
@@ -197,6 +206,7 @@ jobs:
             ' > /tmp/lighthouse.log 2>&1 &
           fi
           wait $P1 ${P2:-}
+          [ -z "${P3:-}" ] || wait "$P3" || true
           log "Vorbereiten fertig"
           claude --version
 
@@ -294,14 +304,33 @@ jobs:
             LIVE_TOOLS=",Bash(cd:*),Bash(sed:*),Bash(echo:*),Bash(find:*),Bash(wc:*),Bash(sort:*),Bash(tail:*),Bash(du:*),Bash(curl:*),Bash(lighthouse:*),Bash(for:*)"
             echo "Modell: $MODELL, Aufwand: $EFFORT"
           fi
+          # Yves' eigene Aufträge: Chrome ohne Fenster zum Bedienen der Seite und ctx7 für aktuelle Doku.
+          # Nicht bei Kunden (eigener Zweig oben), nicht bei Bereichen mit eigenem Zugang, nicht in Live-Runden (Zeit).
+          EXTRA_TOOLS=""; WEB_PIDS=()
+          if [ "$EIGEN" != 1 ] && [ "${LIVE:-}" != 1 ]; then
+            if command -v ctx7 >/dev/null; then EXTRA_TOOLS=",Bash(ctx7 library:*),Bash(ctx7 docs:*),Bash(ctx7 search:*),Bash(npx ctx7:*),Bash(npx ctx7@latest:*)"; fi
+            if command -v chrome-devtools-mcp >/dev/null && command -v google-chrome >/dev/null; then
+              # Claudes eigene Befehle laufen abgeschirmt, ein dort gestarteter Server wäre für Chrome nicht erreichbar
+              env -i PATH="$PATH" python3 -m http.server 4173 --bind 127.0.0.1 --directory "$PWD" >/dev/null 2>&1 & WEB_PIDS+=($!)
+              env -i PATH="$PATH" python3 -m http.server 4174 --bind 127.0.0.1 --directory "$PWD/dist" >/dev/null 2>&1 & WEB_PIDS+=($!)
+              # env -i: der Browser-Dienst sieht weder den Claude-Zugang noch den Einmal-Schlüssel. file:// ist gesperrt.
+              jq -n --arg p "PATH=$PATH" --arg h "HOME=$HOME" --arg c "$(command -v google-chrome)" '{mcpServers:{"chrome-devtools":{command:"env",args:
+                ["-i",$p,$h,"CI=1","chrome-devtools-mcp","--headless","--isolated","--executablePath",$c,"--viewport","1440x900",
+                 "--no-file-navigations","--redact-network-headers","--no-usage-statistics","--no-performance-crux"]}}}' > /tmp/browser-mcp.json
+              MCP+=(--mcp-config /tmp/browser-mcp.json)
+              EXTRA_TOOLS="$EXTRA_TOOLS,mcp__chrome-devtools"
+              FULL_PROMPT="$FULL_PROMPT"$'\n\n'"Browser für die Prüfung (Werkzeuge mcp__chrome-devtools__*): Der Projektordner liegt unter http://127.0.0.1:4173/ (statische Seiten: http://127.0.0.1:4173/site/), ein gebauter Ordner dist/ unter http://127.0.0.1:4174/. Keinen eigenen Server starten."
+            else echo "::warning::Browser für die Prüfung ist nicht bereit, der Auftrag läuft ohne"; fi
+          fi
           # Befehle, die Claude startet (npm, python3, bash), bekommen weder den Claude-Zugang noch den Einmal-Schlüssel zu sehen
           env -u RUN_TOKEN -u RUN_ID CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1 \
           claude -p "$FULL_PROMPT" --model "$MODELL" --effort "$EFFORT" --output-format json --permission-mode acceptEdits --max-turns 200 \
             --append-system-prompt "Antworte immer auf Deutsch, auch in der Zusammenfassung am Ende. Befolge ~/.claude/CLAUDE.md." \
             "${PLUGINS[@]}" "${MCP[@]}" \
             --add-dir "$HOME/.claude/skills" "$HOME/.supersites-plugins" "$HOME/Desktop/claudecode/Webdesigns" /tmp \
-            --allowedTools "Read,Edit,Write,Glob,Grep,Skill,TodoWrite,Task,Bash(npm install:*),Bash(npm ci:*),Bash(npm run build:*),Bash(npm run lint:*),Bash(npx tsc:*),Bash(npx -y lighthouse:*),Bash(ls:*),Bash(cat:*),Bash(head:*),Bash(mkdir:*),Bash(cp:*),Bash(mv:*),Bash(rm -rf _quelle),Bash(grep:*),Bash(python3:*),Bash(bash:*),Bash(git status:*),Bash(git diff:*)$MCP_TOOLS$LIVE_TOOLS" \
+            --allowedTools "Read,Edit,Write,Glob,Grep,Skill,TodoWrite,Task,Bash(npm install:*),Bash(npm ci:*),Bash(npm run build:*),Bash(npm run lint:*),Bash(npx tsc:*),Bash(npx -y lighthouse:*),Bash(ls:*),Bash(cat:*),Bash(head:*),Bash(mkdir:*),Bash(cp:*),Bash(mv:*),Bash(rm -rf _quelle),Bash(grep:*),Bash(python3:*),Bash(bash:*),Bash(git status:*),Bash(git diff:*)$MCP_TOOLS$LIVE_TOOLS$EXTRA_TOOLS" \
             > /tmp/claude.json
+          [ ${#WEB_PIDS[@]} = 0 ] || kill "${WEB_PIDS[@]}" 2>/dev/null
           set -e
           fi
           unset CLAUDE_CODE_OAUTH_TOKEN ANTHROPIC_API_KEY
