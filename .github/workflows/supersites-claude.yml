@@ -68,6 +68,8 @@ jobs:
           [[ -z "$ABRECHNUNG" || "$ABRECHNUNG" =~ ^api:[0-9]{1,4}\.[0-9]{2}$ ]] || { echo "Ungültige Abrechnung"; exit 1; }
           # Der API-Schlüssel nur im eingeschränkten Kunden-Modus, nie mit Yves' Setup, Diensten und Befehlen
           [[ -z "$ABRECHNUNG" || "$GAST" == "1" ]] || { echo "Abrechnung nur für Kunden-Aufträge"; exit 1; }
+          # Kunden-Aufträge nie über Yves' Claude-Abo (Bedingungen von Anthropic)
+          [[ "$MODE" != auftrag || "$GAST" != "1" || -n "$ABRECHNUNG" ]] || { echo "Kunden-Aufträge laufen nur mit Abrechnung"; exit 1; }
           [[ "$EIGEN" == "" || "$EIGEN" == "1" ]] || { echo "Ungültige Eingabe"; exit 1; }
           [[ -z "$EIGEN" || ( "$GAST" != "1" && -z "$ABRECHNUNG" ) ]] || { echo "Eigener Zugang nur für Aufträge aus einem Bereich"; exit 1; }
           [[ "$DIR" == "." || "$DIR" =~ ^[a-z0-9][a-z0-9-]{0,59}$ ]] || { echo "Ungültiger Ordner"; exit 1; }
@@ -234,8 +236,7 @@ jobs:
             OWN=$(jq -r '.wert // empty' <<<"$BODY" 2>/dev/null || true)
             unset BODY
             [ -z "$OWN" ] || echo "::add-mask::$OWN"
-            if [ "$CODE" = 200 ] && [ "$ART" = abo ] && [ -n "$OWN" ]; then export CLAUDE_CODE_OAUTH_TOKEN="$OWN"
-            elif [ "$CODE" = 200 ] && [ "$ART" = api ] && [ -n "$OWN" ]; then export ANTHROPIC_API_KEY="$OWN"
+            if [ "$CODE" = 200 ] && [ "$ART" = api ] && [ -n "$OWN" ]; then export ANTHROPIC_API_KEY="$OWN"
             else
               printf '%s' "Euer eigener Claude-Zugang konnte nicht geladen werden. Prüft ihn unter Claude-Zugang und startet den Auftrag neu." > /tmp/summary.txt
               echo fehler > /tmp/status; echo '{}' > /tmp/meta.json
@@ -420,6 +421,16 @@ jobs:
           fi
           if ! git diff --cached --quiet; then
             git commit -qm "SuperSites: $(printf '%s' "$PROMPT" | tr '\n' ' ' | head -c 72)"
+            # Vor dem Schreiben ankündigen: ab jetzt lässt sich der Auftrag nicht mehr stoppen. 403 heißt, er wurde schon gestoppt.
+            # Ohne bestätigte Ankündigung wird nichts geschrieben, sonst stünde nach einem Stopp doch eine Änderung im Entwurf.
+            CODE=$(jq -n --arg r "$RUN_ID" --arg t "$RUN_TOKEN" --arg u "$RUN_URL" --arg c "$(git rev-parse HEAD)" '{run_id:$r, token:$t, status:"laeuft", run_url:$u, commit_sha:$c}' \
+              | curl -sS --max-time 20 --retry 6 --retry-delay 10 --retry-all-errors -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' --data-binary @- "$API/callback") || true
+            if [ "$CODE" = 403 ]; then echo "Der Auftrag wurde gestoppt, es wird nichts gespeichert."; echo fehler > /tmp/status; exit 0; fi
+            if [ "$CODE" != 200 ]; then
+              echo "::error::Ankündigung nicht bestätigt (HTTP $CODE)"
+              echo "SuperSites war nicht erreichbar, die Änderung wurde nicht gespeichert. Bitte den Auftrag neu starten." > /tmp/summary.txt
+              echo fehler > /tmp/status; exit 0
+            fi
             git push -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$BRANCH"
             git rev-parse HEAD > /tmp/sha
           fi
@@ -439,6 +450,9 @@ jobs:
           if [ -f /tmp/site.tgz ]; then
             curl -fsS -X POST -H "x-run-id: $RUN_ID" -H "x-run-token: $RUN_TOKEN" -H 'content-type: application/gzip' \
               --data-binary @/tmp/site.tgz "$API/upload?ziel=entwurf" >/dev/null
+          fi
+          if [ ! -f /tmp/site.tgz ] && [ -f /tmp/sha ] && [ -f "$DIR/package.json" ] && grep -qE '"(@tanstack/react-start|vite)"' "$DIR/package.json"; then
+            echo bauen > /tmp/entwurf-app
           fi
 
       - name: Veröffentlichen
@@ -568,8 +582,51 @@ jobs:
             curl -fsS -X POST -H "x-run-id: $RUN_ID" -H "x-run-token: $RUN_TOKEN" -H 'content-type: application/gzip' \
               --data-binary @/tmp/site.tgz "$API/upload?ziel=entwurf" >/dev/null
           fi
+          if [ ! -f /tmp/site.tgz ] && [ -f /tmp/sha ] && [ -f "$DIR/package.json" ] && grep -qE '"(@tanstack/react-start|vite)"' "$DIR/package.json"; then
+            echo bauen > /tmp/entwurf-app
+          fi
           echo "Der frühere Stand liegt jetzt als Entwurf vor. Mit „Veröffentlichen“ geht er live." > /tmp/summary.txt
           echo fertig > /tmp/status
+
+      # Apps: den Entwurf-Branch bauen und unter entwurf-<name>.<Domain> zeigen (nur mit Link aus der Projektansicht,
+      # ohne Geheimnisse des Projekts). Ein Fehler hier ändert nichts am gespeicherten Entwurf, nur die Vorschau fehlt.
+      - uses: actions/setup-node@v4
+        if: inputs.mode == 'wiederherstellen'
+        with: { node-version: 22 }
+
+      - name: Entwurfs-Vorschau bauen
+        if: inputs.mode == 'auftrag' || inputs.mode == 'wiederherstellen'
+        working-directory: ${{ inputs.dir }}
+        run: |
+          [ -f /tmp/entwurf-app ] || exit 0
+          hinweis() { { echo "Hinweis: $1"; echo; cat /tmp/summary.txt 2>/dev/null; } > /tmp/summary.neu; mv /tmp/summary.neu /tmp/summary.txt; }
+          # Der Bau führt Code aus dem Projekt aus (z. B. vite.config.ts). Bei Kunden könnte er hier die gemeldeten Kosten fälschen
+          # oder andere Projekte im Repo lesen, deshalb gibt es für sie keinen Entwurfs-Bau, solange er nicht abgeschirmt ist.
+          if [ "$GAST" = 1 ]; then
+            hinweis "Der Entwurf ist gespeichert. Die Vorschau der App zeigt noch den vorigen Stand, den neuen siehst du nach dem Veröffentlichen."
+            exit 0
+          fi
+          # set -e greift im if nicht, deshalb bricht jeder Schritt selbst ab
+          bauen() {
+            if grep -q '"@tanstack/react-start"' package.json; then ART=node; OUT=.output; else ART=statisch; OUT=dist; fi
+            if [ -f bun.lock ] || [ -f bun.lockb ]; then
+              npm i -g bun >/dev/null 2>&1 || return 1
+              env -u RUN_TOKEN -u RUN_ID timeout 600 bun install --frozen-lockfile --ignore-scripts || return 1
+            elif [ -f package-lock.json ]; then
+              env -u RUN_TOKEN -u RUN_ID timeout 600 npm ci --ignore-scripts --no-audit --no-fund || return 1
+            else
+              env -u RUN_TOKEN -u RUN_ID timeout 600 npm install --ignore-scripts --no-audit --no-fund || return 1
+            fi
+            env -u RUN_TOKEN -u RUN_ID NITRO_PRESET=node-server timeout 600 npm run build || return 1
+            if [ "$ART" = node ]; then [ -f .output/server/index.mjs ] || return 1; else [ -f dist/index.html ] || return 1; fi
+            if [ "$ART" = node ] && [ -f .env ]; then cp .env "$OUT/.env.app"; fi
+            tar -czf /tmp/entwurf-app.tgz -C "$OUT" . || return 1
+            curl -fsS -X POST -H "x-run-id: $RUN_ID" -H "x-run-token: $RUN_TOKEN" -H 'content-type: application/gzip' \
+              --data-binary @/tmp/entwurf-app.tgz "$API/upload?ziel=entwurf&art=$ART" >/dev/null
+          }
+          if ! bauen; then
+            hinweis "Die Vorschau des Entwurfs konnte nicht gebaut werden und zeigt noch den vorigen Stand. Der Entwurf selbst ist gespeichert."
+          fi
 
       - name: Verwerfen
         if: inputs.mode == 'verwerfen'
