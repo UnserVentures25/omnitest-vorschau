@@ -8,6 +8,12 @@
 # und schickt jede gespeicherte Fassung sofort an SuperSites. live.<Domain> zeigt sie wie der lokale Vorschau-Server.
 # abrechnung "api:<Limit in USD>": Kunden-Auftrag läuft mit dem Secret ANTHROPIC_API_KEY statt mit CLAUDE_CODE_OAUTH_TOKEN, mit Kostenlimit.
 # eigen "1": Auftrag in einem Bereich mit eigenem Claude-Zugang. Der Ablauf holt ihn einmal bei SuperSites ab, Yves' Zugang bleibt außen vor.
+#
+# Aufbau (jeder Job läuft auf eigener Maschine):
+#   run        alles außer dem Bau von Apps. Meldet das Ergebnis selbst, wenn nichts zu bauen ist.
+#   bauen      nur Apps: baut den gespeicherten Stand des Projektordners in einem abgeschirmten Container
+#   abschluss  nur Apps: lädt den Bau hoch und meldet das Ergebnis
+# Code aus einem Projekt läuft beim Bau nur im Container von "bauen". Nach Änderungen: node scripts/ablauf-pruefen/pruefen.mjs
 name: SuperSites Claude
 
 on:
@@ -36,6 +42,10 @@ jobs:
   run:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    outputs:
+      ziel: ${{ steps.packen.outputs.ziel }}
+      art: ${{ steps.packen.outputs.art }}
+      ergebnis: ${{ steps.packen.outputs.ergebnis }}
     env:
       MODE: ${{ inputs.mode }}
       PROMPT: ${{ inputs.prompt }}
@@ -377,6 +387,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          rm -f /tmp/bauen
           if [ "${LIVE:-}" = 1 ]; then
             # Letzte Fassung sicher hochladen (auch wenn Claude abgebrochen ist), dann die Seite als site/ ins Projekt
             [ -f /tmp/live.pid ] && kill "$(cat /tmp/live.pid)" 2>/dev/null || true
@@ -396,15 +407,14 @@ jobs:
             { echo "### Kaltstart (ms ab Klick)"; echo '```'; cat /tmp/zeiten.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           fi
           [ "$(cat /tmp/status)" = "fertig" ] || exit 0
-          if [ "$GAST" = "1" ]; then
-            # Der eingeschränkte Modus legt unter Linux leere Platzhalter für geschützte Dateien an; die gehören nicht in den Entwurf
-            git ls-files --others -z | while IFS= read -r -d '' f; do
-              case "${f##*/}" in
-                .gitmodules|.npmrc|.yarnrc|.yarnrc.yml|bunfig.toml|package.json|package-lock.json|pnpm-lock.yaml|yarn.lock)
-                  if [ -f "$f" ] && [ ! -L "$f" ] && [ ! -s "$f" ]; then rm -f -- "$f"; fi;;
-              esac
-            done
-          fi
+          # Claude Code legt unter Linux leere Platzhalter für geschützte Dateien an. Sie gehören nicht in den Entwurf:
+          # an einer leeren package-lock.json scheitert der Bau jeder App.
+          git ls-files --others -z | while IFS= read -r -d '' f; do
+            case "${f##*/}" in
+              .gitmodules|.npmrc|.yarnrc|.yarnrc.yml|bunfig.toml|package.json|package-lock.json|pnpm-lock.yaml|yarn.lock)
+                if [ -f "$f" ] && [ ! -L "$f" ] && [ ! -s "$f" ]; then rm -f -- "$f"; fi;;
+            esac
+          done
           git add -A
           git reset -q -- '*.env' '*.env.*' '.env*' '*.pem' '*.key' 2>/dev/null || true
           if [ "$GAST" = "1" ]; then
@@ -452,7 +462,7 @@ jobs:
               --data-binary @/tmp/site.tgz "$API/upload?ziel=entwurf" >/dev/null
           fi
           if [ ! -f /tmp/site.tgz ] && [ -f /tmp/sha ] && [ -f "$DIR/package.json" ] && grep -qE '"(@tanstack/react-start|vite)"' "$DIR/package.json"; then
-            echo bauen > /tmp/entwurf-app
+            echo entwurf > /tmp/bauen
           fi
 
       - name: Veröffentlichen
@@ -483,43 +493,11 @@ jobs:
             if [ -n "$HOST" ]; then echo "Die Seite ist live: https://$HOST/" > /tmp/summary.txt; else echo "Entwurf ist live." > /tmp/summary.txt; fi
             echo fertig > /tmp/status
           elif [ -f "$DIR/package.json" ] && grep -qE '"(@tanstack/react-start|vite)"' "$DIR/package.json"; then
-            echo bauen > /tmp/app
+            echo live > /tmp/bauen
           else
             echo "Entwurf ist in main übernommen. Diese App wird über ihren eigenen Deploy ausgeliefert." > /tmp/summary.txt
             echo fertig > /tmp/status
           fi
-
-      - uses: actions/setup-node@v4
-        if: inputs.mode == 'veroeffentlichen'
-        with: { node-version: 22 }
-
-      # Apps mit eigenem Bau (z. B. aus Lovable): für einen Node-Server bauen und an SuperSites schicken.
-      # Der Bau läuft ohne den Einmal-Schlüssel und ohne Installations-Skripte fremder Pakete.
-      - name: App bauen
-        if: inputs.mode == 'veroeffentlichen'
-        working-directory: ${{ inputs.dir }}
-        run: |
-          [ -f /tmp/app ] || exit 0
-          echo "Der Stand ist in main übernommen, der Bau der App ist aber fehlgeschlagen. Details im GitHub-Ablauf." > /tmp/summary.txt
-          if grep -q '"@tanstack/react-start"' package.json; then ART=node; OUT=.output; else ART=statisch; OUT=dist; fi
-          if [ -f bun.lock ] || [ -f bun.lockb ]; then
-            npm i -g bun >/dev/null 2>&1
-            env -u RUN_TOKEN -u RUN_ID bun install --frozen-lockfile --ignore-scripts
-          elif [ -f package-lock.json ]; then
-            env -u RUN_TOKEN -u RUN_ID npm ci --ignore-scripts --no-audit --no-fund
-          else
-            env -u RUN_TOKEN -u RUN_ID npm install --ignore-scripts --no-audit --no-fund
-          fi
-          env -u RUN_TOKEN -u RUN_ID NITRO_PRESET=node-server npm run build
-          if [ "$ART" = node ]; then [ -f .output/server/index.mjs ]; else [ -f dist/index.html ]; fi
-          # Öffentliche Einstellungen aus dem Repo für den Server-Teil mitgeben (keine Geheimnisse: die liegen nicht im Repo)
-          if [ "$ART" = node ] && [ -f .env ]; then cp .env "$OUT/.env.app"; fi
-          tar -czf /tmp/app.tgz -C "$OUT" .
-          HOST=$(curl -fsS -X POST -H "x-run-id: $RUN_ID" -H "x-run-token: $RUN_TOKEN" -H 'content-type: application/gzip' \
-            --data-binary @/tmp/app.tgz "$API/upload?ziel=live&art=$ART" | jq -r '.host // empty')
-          [ -n "$HOST" ]
-          echo "Die App ist gebaut und läuft auf SuperSites: https://$HOST/" > /tmp/summary.txt
-          echo fertig > /tmp/status
 
       # Versionsverlauf: der Projektordner bekommt genau den Inhalt des früheren Stands, als neuer Commit auf dem Entwurf.
       # Nichts wird gelöscht oder überschrieben, auch das Wiederherstellen lässt sich zurücknehmen.
@@ -583,50 +561,32 @@ jobs:
               --data-binary @/tmp/site.tgz "$API/upload?ziel=entwurf" >/dev/null
           fi
           if [ ! -f /tmp/site.tgz ] && [ -f /tmp/sha ] && [ -f "$DIR/package.json" ] && grep -qE '"(@tanstack/react-start|vite)"' "$DIR/package.json"; then
-            echo bauen > /tmp/entwurf-app
+            echo entwurf > /tmp/bauen
           fi
           echo "Der frühere Stand liegt jetzt als Entwurf vor. Mit „Veröffentlichen“ geht er live." > /tmp/summary.txt
           echo fertig > /tmp/status
 
-      # Apps: den Entwurf-Branch bauen und unter entwurf-<name>.<Domain> zeigen (nur mit Link aus der Projektansicht,
-      # ohne Geheimnisse des Projekts). Ein Fehler hier ändert nichts am gespeicherten Entwurf, nur die Vorschau fehlt.
-      - uses: actions/setup-node@v4
-        if: inputs.mode == 'wiederherstellen'
-        with: { node-version: 22 }
-
-      - name: Entwurfs-Vorschau bauen
-        if: inputs.mode == 'auftrag' || inputs.mode == 'wiederherstellen'
-        working-directory: ${{ inputs.dir }}
+      # Apps (z. B. aus Lovable) baut der Job "bauen". Übergeben wird nur der gespeicherte Stand des Projektordners,
+      # ohne Git-Verlauf und ohne die anderen Projekte im Repo. Antwort und Kosten gehen am Bau vorbei direkt an "abschluss".
+      - name: Bau vorbereiten
+        id: packen
+        if: inputs.mode != 'verwerfen'
         run: |
-          [ -f /tmp/entwurf-app ] || exit 0
-          hinweis() { { echo "Hinweis: $1"; echo; cat /tmp/summary.txt 2>/dev/null; } > /tmp/summary.neu; mv /tmp/summary.neu /tmp/summary.txt; }
-          # Der Bau führt Code aus dem Projekt aus (z. B. vite.config.ts). Bei Kunden könnte er hier die gemeldeten Kosten fälschen
-          # oder andere Projekte im Repo lesen, deshalb gibt es für sie keinen Entwurfs-Bau, solange er nicht abgeschirmt ist.
-          if [ "$GAST" = 1 ]; then
-            hinweis "Der Entwurf ist gespeichert. Die Vorschau der App zeigt noch den vorigen Stand, den neuen siehst du nach dem Veröffentlichen."
-            exit 0
-          fi
-          # set -e greift im if nicht, deshalb bricht jeder Schritt selbst ab
-          bauen() {
-            if grep -q '"@tanstack/react-start"' package.json; then ART=node; OUT=.output; else ART=statisch; OUT=dist; fi
-            if [ -f bun.lock ] || [ -f bun.lockb ]; then
-              npm i -g bun >/dev/null 2>&1 || return 1
-              env -u RUN_TOKEN -u RUN_ID timeout 600 bun install --frozen-lockfile --ignore-scripts || return 1
-            elif [ -f package-lock.json ]; then
-              env -u RUN_TOKEN -u RUN_ID timeout 600 npm ci --ignore-scripts --no-audit --no-fund || return 1
-            else
-              env -u RUN_TOKEN -u RUN_ID timeout 600 npm install --ignore-scripts --no-audit --no-fund || return 1
-            fi
-            env -u RUN_TOKEN -u RUN_ID NITRO_PRESET=node-server timeout 600 npm run build || return 1
-            if [ "$ART" = node ]; then [ -f .output/server/index.mjs ] || return 1; else [ -f dist/index.html ] || return 1; fi
-            if [ "$ART" = node ] && [ -f .env ]; then cp .env "$OUT/.env.app"; fi
-            tar -czf /tmp/entwurf-app.tgz -C "$OUT" . || return 1
-            curl -fsS -X POST -H "x-run-id: $RUN_ID" -H "x-run-token: $RUN_TOKEN" -H 'content-type: application/gzip' \
-              --data-binary @/tmp/entwurf-app.tgz "$API/upload?ziel=entwurf&art=$ART" >/dev/null
-          }
-          if ! bauen; then
-            hinweis "Die Vorschau des Entwurfs konnte nicht gebaut werden und zeigt noch den vorigen Stand. Der Entwurf selbst ist gespeichert."
-          fi
+          [ -f /tmp/bauen ] || exit 0
+          set -o pipefail
+          if grep -q '"@tanstack/react-start"' "$DIR/package.json"; then ART=node; else ART=statisch; fi
+          touch /tmp/summary.txt
+          ERGEBNIS=$(jq -n --rawfile m /tmp/summary.txt --arg c "$(cat /tmp/sha)" --slurpfile meta /tmp/meta.json \
+            '{summary:$m[0:12000], commit_sha:$c} + ($meta[0] // {})' | base64 -w0)
+          { echo "ziel=$(cat /tmp/bauen)"; echo "art=$ART"; echo "ergebnis=$ERGEBNIS"; } >> "$GITHUB_OUTPUT"
+          if [ "$DIR" = . ]; then ORDNER=HEAD; else ORDNER="HEAD:$DIR"; fi
+          git archive --format=tar.gz -o /tmp/stand.tgz "$ORDNER" || echo "::warning::Der Stand konnte nicht gepackt werden"
+
+      # Scheitert die Übergabe, meldet "abschluss" das wie einen gescheiterten Bau
+      - uses: actions/upload-artifact@v4
+        if: steps.packen.outputs.ziel != ''
+        continue-on-error: true
+        with: { name: stand, path: /tmp/stand.tgz, retention-days: 1, compression-level: 0, if-no-files-found: error }
 
       - name: Verwerfen
         if: inputs.mode == 'verwerfen'
@@ -638,7 +598,7 @@ jobs:
           echo fertig > /tmp/status
 
       - name: Ergebnis melden
-        if: always()
+        if: always() && steps.packen.outputs.ziel == ''
         run: |
           STATUS=$(cat /tmp/status 2>/dev/null || echo fehler)
           [ "${{ job.status }}" = "success" ] || STATUS=fehler
@@ -649,3 +609,121 @@ jobs:
             '{run_id:$r, token:$t, status:$s, summary:$m, commit_sha:$c, run_url:$u} + ($meta[0] // {})' \
             | curl -fsS -X POST -H 'content-type: application/json' --data-binary @- "$API/callback" >/dev/null
           [ "$STATUS" = "fertig" ]
+
+  # Der Bau führt Code aus dem Projekt aus (z. B. vite.config.ts). Diese Maschine hat dafür weder Rechte am Repo noch Geheimnisse
+  # und bekommt nur den Projektordner. Das allein reicht nicht: GitHub legt auf jeder Maschine alle Eingaben des Ablaufs ab,
+  # auch den Einmal-Schlüssel (event.json), und der Nutzer der Maschine hat sudo. Deshalb läuft der Bau in einem Container,
+  # der von der Maschine nichts sieht: der Projektordner geht über stdin hinein, das Ergebnis kommt über stdout heraus.
+  bauen:
+    needs: run
+    if: needs.run.outputs.ziel != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions: {}
+    outputs:
+      gebaut: ${{ steps.bau.outputs.gebaut }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: stand, path: /tmp/stand }
+
+      - name: App bauen
+        id: bau
+        shell: bash
+        env:
+          ART: ${{ needs.run.outputs.art }}
+          BILD: node:22-bookworm-slim
+        run: |
+          cat > /tmp/bau.sh <<'BAU'
+          # Läuft im Container. stdout ist das Ergebnis, alles andere geht nach stderr.
+          set -eo pipefail
+          exec 3>&1 1>&2
+          mkdir "$HOME/app"; cd "$HOME/app"; tar -xz
+          exec </dev/null
+          if [ "$ART" = node ]; then OUT=.output; MUSS=server/index.mjs; else OUT=dist; MUSS=index.html; fi
+          # Installations-Skripte fremder Pakete bleiben aus
+          if [ -f bun.lock ] || [ -f bun.lockb ]; then
+            (cd "$HOME"; npm i -g --prefix "$HOME/.bun-cli" --no-audit --no-fund bun)
+            export PATH="$HOME/.bun-cli/bin:$PATH"
+            timeout 600 bun install --frozen-lockfile --ignore-scripts
+          elif [ -f package-lock.json ]; then timeout 600 npm ci --ignore-scripts --no-audit --no-fund
+          else timeout 600 npm install --ignore-scripts --no-audit --no-fund; fi
+          NITRO_PRESET=node-server timeout 600 npm run build
+          [ -f "$OUT/$MUSS" ] || { echo "Im Bau fehlt $OUT/$MUSS"; exit 1; }
+          # Öffentliche Einstellungen aus dem Repo für den Server-Teil mitgeben (keine Geheimnisse: die liegen nicht im Repo)
+          if [ "$ART" = node ] && [ -f .env ]; then cp .env "$OUT/.env.app"; fi
+          tar -cz -C "$OUT" . >&3
+          BAU
+          for i in 1 2 3; do docker pull -q "$BILD" && break; sleep 5; done
+          # Ergebnis: höchstens 700 MB, mehr nimmt SuperSites nicht an.
+          # sed: GitHub liest "::befehl::" und "##[befehl]" in der Ausgabe als Befehl an den Ablauf, das darf der Bau nicht nutzen können
+          RC=0
+          { timeout -k 10 1260 docker run -i --rm --name bau --user node --workdir /home/node \
+              --cap-drop ALL --security-opt no-new-privileges --pids-limit 4096 -e ART -e CI=true \
+              "$BILD" bash -c "$(cat /tmp/bau.sh)" < /tmp/stand/stand.tgz | head -c 734003200 > /tmp/app.tgz
+          } 2>&1 | sed -u 's/::/: :/g; s/##\[/# #[/g' || RC=$?
+          docker rm -f bau >/dev/null 2>&1 || true
+          if [ "$RC" = 0 ]; then echo "gebaut=ja" >> "$GITHUB_OUTPUT"; else echo "::warning::Der Bau der App ist fehlgeschlagen (Code $RC)"; fi
+
+      - uses: actions/upload-artifact@v4
+        if: steps.bau.outputs.gebaut == 'ja'
+        with: { name: app, path: /tmp/app.tgz, retention-days: 1, compression-level: 0, if-no-files-found: error }
+
+  # Hier läuft kein Code aus dem Projekt. Der Bau ist nur eine Datei, die an SuperSites geht und dort geprüft wird.
+  # Ein gescheiterter Bau ändert nichts am gespeicherten Entwurf, nur die Vorschau bleibt auf dem vorigen Stand.
+  abschluss:
+    needs: [run, bauen]
+    if: always() && needs.run.outputs.ziel != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+    env:
+      RUN_ID: ${{ inputs.run_id }}
+      RUN_TOKEN: ${{ inputs.token }}
+      API: ${{ inputs.api }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      ZIEL: ${{ needs.run.outputs.ziel }}
+      ART: ${{ needs.run.outputs.art }}
+    steps:
+      - uses: actions/download-artifact@v4
+        if: needs.bauen.outputs.gebaut == 'ja'
+        continue-on-error: true
+        with: { name: app, path: /tmp/app }
+
+      - name: App hochladen und Ergebnis melden
+        env:
+          ERGEBNIS: ${{ needs.run.outputs.ergebnis }}
+        run: |
+          echo "::add-mask::$RUN_TOKEN"
+          # GitHub verwirft eine Übergabe, in der ein geheimer Wert steht. Dann fehlen Antwort und Kosten, und das darf nicht als fertig zählen.
+          E=$(base64 -d <<<"$ERGEBNIS" 2>/dev/null) || true
+          jq -e '.commit_sha' <<<"$E" >/dev/null 2>&1 || E=""
+          HOST=""
+          if [ -f /tmp/app/app.tgz ]; then
+            # Beide Zeitgrenzen zusammen liegen unter der des Jobs, sonst käme nach einem hängenden Upload nie eine Meldung
+            HOST=$(curl -fsS --max-time 300 -X POST -H "x-run-id: $RUN_ID" -H "x-run-token: $RUN_TOKEN" -H 'content-type: application/gzip' \
+              --data-binary @/tmp/app/app.tgz "$API/upload?ziel=$ZIEL&art=$ART" | jq -r '.host // empty') || HOST=""
+          fi
+          STATUS=fertig; SUMMARY=$(jq -r '.summary // empty' <<<"$E")
+          if [ -z "$E" ]; then
+            STATUS=fehler; SUMMARY="Die Änderung ist gespeichert, das Ergebnis ging aber im Ablauf verloren. Bitte bei SuperSites melden."; E='{}'
+          elif [ "$ZIEL" = live ] && [ -n "$HOST" ]; then SUMMARY="Die App ist gebaut und läuft auf SuperSites: https://$HOST/"
+          elif [ "$ZIEL" = live ]; then
+            STATUS=fehler; SUMMARY="Der Stand ist in main übernommen, der Bau der App ist aber fehlgeschlagen. Details im GitHub-Ablauf."
+          elif [ -z "$HOST" ]; then
+            SUMMARY="Hinweis: Die Vorschau des Entwurfs konnte nicht gebaut werden und zeigt noch den vorigen Stand. Der Entwurf selbst ist gespeichert."$'\n\n'"$SUMMARY"
+          fi
+          jq -n --argjson e "$E" --arg r "$RUN_ID" --arg t "$RUN_TOKEN" --arg s "$STATUS" --arg m "$SUMMARY" --arg u "$RUN_URL" \
+            '$e + {run_id:$r, token:$t, status:$s, summary:$m, run_url:$u}' \
+            | curl -fsS --max-time 20 --retry 5 --retry-connrefused -X POST -H 'content-type: application/json' --data-binary @- "$API/callback" >/dev/null
+          [ "$STATUS" = fertig ]
+
+      # Die Übergabe zählt bei GitHub zum Speicher des Kontos. Ist der voll, scheitert jeder weitere Bau.
+      - name: Übergabe löschen
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for A in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[].id'); do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$A" || true
+          done
